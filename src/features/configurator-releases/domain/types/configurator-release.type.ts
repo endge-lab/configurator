@@ -58,3 +58,4 @@ export interface ConfiguratorRestorePlan {
   deletes: number
   expectedHeadSequence: number
 }
+export type ReleaseDownloadLink = { url: string, expiresAt?: never } | { url?: never, expiresAt: string }
