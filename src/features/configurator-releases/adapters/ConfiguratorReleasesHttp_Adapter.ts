@@ -4,6 +4,7 @@ import type {
   ConfiguratorRelease,
   ConfiguratorRestorePlan,
   ConfiguratorVersionActor,
+  ReleaseDownloadLink,
 } from '@/features/configurator-releases/domain/types/configurator-release.type'
 import type { CreateBuiltRelease } from '@/features/configurator-releases/domain/types/release-build.type'
 
@@ -121,14 +122,29 @@ export class ConfiguratorReleasesHttp_Adapter {
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
-  public async issueDownloadLink(identity: string): Promise<{ url: string, expiresAt: string }> {
+  public async getDownloadLink(identity: string): Promise<ReleaseDownloadLink | null> {
+    const payload = await this._json(`/api/v1/releases/${encodeURIComponent(identity)}/download-token`, { method: 'GET' })
+    if (payload.token !== undefined) {
+      return { url: this._bundleDownloadURL(identity, payload.token) }
+    }
+    if (typeof payload.expiresAt === 'string') {
+      return { expiresAt: payload.expiresAt }
+    }
+    return null
+  }
+
+  public async issueDownloadLink(identity: string): Promise<{ url: string }> {
     const payload = await this._json(`/api/v1/releases/${encodeURIComponent(identity)}/download-token`, { method: 'POST' })
-    if (typeof payload.token !== 'string' || !/^endge_rel_[\w-]{43}$/.test(payload.token) || typeof payload.expiresAt !== 'string') {
+    return { url: this._bundleDownloadURL(identity, payload.token) }
+  }
+
+  private _bundleDownloadURL(identity: string, token: unknown): string {
+    if (typeof token !== 'string' || !/^endge_rel_[\w-]{43}$/.test(token)) {
       throw new Error('Invalid release download token response')
     }
     const url = new URL(`${this._baseURL}/api/v1/releases/${encodeURIComponent(identity)}/bundle`, window.location.href)
-    url.searchParams.set('token', payload.token)
-    return { url: url.href, expiresAt: payload.expiresAt }
+    url.searchParams.set('token', token)
+    return url.href
   }
 
   public async revokeDownloadLink(identity: string): Promise<void> {

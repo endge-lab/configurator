@@ -4,6 +4,7 @@ import type {
   ConfiguratorCommitPlan,
   ConfiguratorRelease,
   ConfiguratorRestorePlan,
+  ReleaseDownloadLink,
 } from '@/features/configurator-releases/domain/types/configurator-release.type'
 import type { CreateBuiltRelease } from '@/features/configurator-releases/domain/types/release-build.type'
 
@@ -102,7 +103,11 @@ export class ConfiguratorReleases_Module {
     return this._service.download(identity)
   }
 
-  public issueDownloadLink(identity: string): Promise<{ url: string, expiresAt: string }> {
+  public getDownloadLink(identity: string): Promise<ReleaseDownloadLink | null> {
+    return this._service.getDownloadLink(identity)
+  }
+
+  public issueDownloadLink(identity: string): Promise<{ url: string }> {
     return this._service.issueDownloadLink(identity)
   }
 
