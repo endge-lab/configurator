@@ -121,6 +121,20 @@ export class ConfiguratorReleasesHttp_Adapter {
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
+  public async issueDownloadLink(identity: string): Promise<{ url: string, expiresAt: string }> {
+    const payload = await this._json(`/api/v1/releases/${encodeURIComponent(identity)}/download-token`, { method: 'POST' })
+    if (typeof payload.token !== 'string' || !/^endge_rel_[\w-]{43}$/.test(payload.token) || typeof payload.expiresAt !== 'string') {
+      throw new Error('Invalid release download token response')
+    }
+    const url = new URL(`${this._baseURL}/api/v1/releases/${encodeURIComponent(identity)}/bundle`, window.location.href)
+    url.searchParams.set('token', payload.token)
+    return { url: url.href, expiresAt: payload.expiresAt }
+  }
+
+  public async revokeDownloadLink(identity: string): Promise<void> {
+    await this._json(`/api/v1/releases/${encodeURIComponent(identity)}/download-token`, { method: 'DELETE' })
+  }
+
   public async planCommitRestore(id: string): Promise<ConfiguratorRestorePlan> {
     return normalizeRestorePlan(
       await this._json(
@@ -190,7 +204,7 @@ export class ConfiguratorReleasesHttp_Adapter {
 
   private async _json(
     path: string,
-    options: { method: 'GET' | 'POST', body?: RecordValue },
+    options: { method: 'GET' | 'POST' | 'DELETE', body?: RecordValue },
   ): Promise<RecordValue> {
     const response = await fetch(`${this._baseURL}${path}`, {
       method: options.method,

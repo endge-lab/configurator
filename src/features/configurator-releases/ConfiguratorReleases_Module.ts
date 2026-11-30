@@ -102,6 +102,14 @@ export class ConfiguratorReleases_Module {
     return this._service.download(identity)
   }
 
+  public issueDownloadLink(identity: string): Promise<{ url: string, expiresAt: string }> {
+    return this._service.issueDownloadLink(identity)
+  }
+
+  public revokeDownloadLink(identity: string): Promise<void> {
+    return this._service.revokeDownloadLink(identity)
+  }
+
   private async _refresh(): Promise<void> {
     const [releases, commits, commitPlan] = await Promise.all([
       this._service.listReleases(),

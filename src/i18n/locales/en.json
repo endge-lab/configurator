@@ -2709,6 +2709,19 @@
     "metadataUnavailable": "Additional authoring document metadata is not included in this Bundle.",
     "catalogDetails": "Build descriptor"
   },
+  "releaseDownload": {
+    "title": "Bundle download link",
+    "description": "Anyone with the link can download this Bundle. A new link replaces the previous one and is valid for 30 days.",
+    "issue": "Create new link",
+    "revoke": "Revoke link",
+    "revoked": "Bundle download link revoked",
+    "link": "Secret download URL",
+    "expires": "Valid until {date}",
+    "copy": "Copy link",
+    "copied": "Download link copied",
+    "copyFailed": "Could not copy the link. Copy it from the field.",
+    "failed": "Could not update the Bundle download link"
+  },
   "releaseBuild": {
     "allFacetValues": "All values",
     "includeModules": "Include modules in the artifact",
