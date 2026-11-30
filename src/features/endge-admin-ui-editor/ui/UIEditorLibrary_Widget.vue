@@ -288,7 +288,7 @@ function getItemTitle(item: UIEditorLibraryItem): string {
                 type="button"
                 draggable="true"
                 :class="itemRowClasses()"
-                :title="getItemTitle(item)"
+                :data-tooltip="getItemTitle(item)" :aria-label="getItemTitle(item)"
                 @dragstart="onDragstart($event, item)"
                 @dragend="onDragend"
               >
@@ -327,7 +327,7 @@ function getItemTitle(item: UIEditorLibraryItem): string {
                 :key="example.id"
                 type="button"
                 :class="exampleRowClasses(activeExampleId === example.id)"
-                :title="`${example.description}\nЗагрузить пример в Source`"
+                :data-tooltip="`${example.description}\nЗагрузить пример в Source`" :aria-label="`${example.description}\nЗагрузить пример в Source`"
                 @click="loadExample(example)"
               >
                 <span class="ml-5 inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-sky-500">

@@ -10,6 +10,7 @@ import layouts from '@/components/layouts'
 import { Empty } from '@/components/layouts/empty'
 import Questions from '@/components/Questions.vue'
 import { Toaster } from '@/components/ui/sonner'
+import TooltipHints from '@/components/ui/tooltip/TooltipHints.vue'
 import AuthenticationRequiredGate from '@/features/backend-connections/ui/AuthenticationRequiredGate.vue'
 import BackendConnectionFailureGate from '@/features/backend-connections/ui/BackendConnectionFailureGate.vue'
 import BackendSelectionGate from '@/features/backend-connections/ui/BackendSelectionGate.vue'
@@ -159,5 +160,6 @@ onErrorCaptured((err, instance, info) => {
     rich-colors
     :duration="5000"
   />
+  <TooltipHints />
   <Questions />
 </template>

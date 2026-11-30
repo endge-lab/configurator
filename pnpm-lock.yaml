@@ -8,18 +8,21 @@ importers:
 
   .:
     dependencies:
+      '@babel/parser':
+        specifier: ^7.29.11
+        version: 7.29.15
       '@endge/computation-sandbox':
-        specifier: 1.0.1-dev.9
-        version: 1.0.1-dev.9(@endge/core@1.11.0-dev.41(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))
+        specifier: 1.0.2-dev.10
+        version: 1.0.2-dev.10(@endge/core@2.0.0-dev.76(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))
       '@endge/core':
-        specifier: 1.11.0-dev.41
-        version: 1.11.0-dev.41(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
+        specifier: 2.0.0-dev.76
+        version: 2.0.0-dev.76(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
       '@endge/integration-api':
         specifier: 0.2.1
         version: 0.2.1(vue@3.5.43(typescript@6.0.3))
       '@endge/ui-vue':
-        specifier: 2.6.0-dev.43
-        version: 2.6.0-dev.43(@endge/core@1.11.0-dev.41(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))(@endge/utils@1.0.0-dev.9)(@raphy-js/raph@1.0.1-dev.55)(vue@3.5.43(typescript@6.0.3))
+        specifier: 3.0.0-dev.95
+        version: 3.0.0-dev.95(@endge/core@2.0.0-dev.76(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))(@endge/utils@1.0.0-dev.9)(@raphy-js/raph@1.0.1-dev.55)(vue@3.5.43(typescript@6.0.3))
       '@endge/utils':
         specifier: 1.0.0-dev.9
         version: 1.0.0-dev.9
@@ -83,6 +86,9 @@ importers:
       iso8601-duration:
         specifier: ^2.1.3
         version: 2.1.3
+      jsonc-parser:
+        specifier: ^3.3.1
+        version: 3.3.1
       ky:
         specifier: ^1.14.0
         version: 1.14.3
@@ -341,6 +347,10 @@ packages:
     resolution: {integrity: sha512-brcMGQaVzIeUb+6/bs1Av0f8YuNNjKY2JyvfRCsFuFsdKccEQ5Ges2y74D74NZ1Rz8lKJ9ksJkfqwQFJ/iNEyQ==}
     engines: {node: '>=6.9.0'}
 
+  '@babel/helper-string-parser@7.29.15':
+    resolution: {integrity: sha512-C2FuapQ2Kh1OnVHAoLi5rD3GBJ8COb9Q609T6HEpLqaBAo560PDP5OxBE5dCI/h951MBO/+bCUYU5SZ+8ZlV+w==}
+    engines: {node: '>=6.9.0'}
+
   '@babel/helper-string-parser@7.29.7':
     resolution: {integrity: sha512-Pb5ijPrZ89GDH8223L4UP8i6QApWxs04RbPQJTeWDV0/keR2E36MeKnyr6LYmUUvqRRI+Iv87SuF1W6ErINzYw==}
     engines: {node: '>=6.9.0'}
@@ -357,8 +367,8 @@ packages:
     resolution: {integrity: sha512-1k2lAGRMfHTcwuNYcCNUmaUffmQv8KWMfh2iJUUeRlwlwH4FdNG7mfPI10NPfLHJFThE4Tyr4mv7kTNZOiPuBg==}
     engines: {node: '>=6.9.0'}
 
-  '@babel/parser@7.29.9':
-    resolution: {integrity: sha512-CjXrNHTnvqBVqHgdBysY3vk2T8tpJHb5/RMeHJBTyVa9xgugCB0CJTx/3oO8RV2QRQP391RWpB7D6hLjm8V9uA==}
+  '@babel/parser@7.29.15':
+    resolution: {integrity: sha512-RpKWyisHoP81twtSCgmE02iU0RnPcq1DN5bBEbpUePrjA9Q3wXhufnCJrrayPpoZieqFh3zyZQqwtSK0gGccRA==}
     engines: {node: '>=6.0.0'}
     hasBin: true
 
@@ -413,6 +423,10 @@ packages:
 
   '@babel/traverse@7.29.7':
     resolution: {integrity: sha512-EhlfNQtZ+NK22w5BM61ciuiq1m58ed33Wr1Xan//ZRTy6hgjnwyCffRYwzsGXdASJSUJ1guZILsErh1eQcl+zw==}
+    engines: {node: '>=6.9.0'}
+
+  '@babel/types@7.29.15':
+    resolution: {integrity: sha512-/XKpKDakL//LZ66bq1XsZOswuqeI5MZqPLDu18o3XdkU1fNJ7bdPtzgnc4ZNS+bBGHV0FJG8jjb8SwcC3nNVQQ==}
     engines: {node: '>=6.9.0'}
 
   '@babel/types@7.29.8':
@@ -476,13 +490,13 @@ packages:
       oxlint:
         optional: true
 
-  '@endge/computation-sandbox@1.0.1-dev.9':
-    resolution: {integrity: sha512-IP51qFkoaFn3NXUyNMaud+Kth7Ca8UHPYL7GTp4nEK4//A9e34fAZjbvj2TFt87WfVjQ4XBIQo4HnHBPMoHtpA==}
+  '@endge/computation-sandbox@1.0.2-dev.10':
+    resolution: {integrity: sha512-/mrIOtgSp8IpEazr22ieaao+fspxRlnsFFwgWTYFn0B5ECX80dfOpLspGT14DuWkJUV6Vc/wQk52TMa+I223Qw==}
     peerDependencies:
-      '@endge/core': '>=1.0.0-dev.4 <2 || >=1.1.0-dev.13 <2'
+      '@endge/core': '>=1.0.0-dev.4 <2 || >=1.1.0-dev.13 <2 || >=2.0.0-dev.76 <3'
 
-  '@endge/core@1.11.0-dev.41':
-    resolution: {integrity: sha512-UWEp17sVSFuZU+MFb8Q7GmihCFvSrh8+z2+K3C7spVw5t4th7hVRZ0lS6GZ1jVwvCgp8j6eqRJf45jOesWQQ8A==}
+  '@endge/core@2.0.0-dev.76':
+    resolution: {integrity: sha512-eCgbRTPWy8edx9a/8/bvpfiJ6Dtr739XCR1rvhH5vMdgC3aGXXknbpK65PayuUy81OM6jkKc43+H6Xiz0eSVwQ==}
     peerDependencies:
       '@raphy-js/raph': '>=1.0.0-dev.18 <2 || >=1.0.1-dev.25 <2'
       class-transformer: ^0.5.1
@@ -498,10 +512,10 @@ packages:
       vue:
         optional: true
 
-  '@endge/ui-vue@2.6.0-dev.43':
-    resolution: {integrity: sha512-MJhntaOkDaRa9hR120ZuchwbzUt5AEl2gRqJ0+KVOrHirH7UeqbzLMwnR/jxwfD3ivYx33jsd68nUi8IgnPVYw==}
+  '@endge/ui-vue@3.0.0-dev.95':
+    resolution: {integrity: sha512-CAEu0z0zCCCm2Kxp2hxdlhq50+Zlxc5rvYmEC8Efk8BugoFWqfh/aa9LobACkMa1j4vjc40qkkbkdhB3Nco6VQ==}
     peerDependencies:
-      '@endge/core': ^1.11.0-dev.41
+      '@endge/core': ^2.0.0-dev.76
       '@endge/utils': '>=1.0.0-dev <2'
       '@raphy-js/raph': '>=1.0.0-dev.18 <2 || >=1.0.1-dev.25 <2'
       vue: ^3.3.0
@@ -900,8 +914,8 @@ packages:
       '@typedworks/token':
         optional: true
 
-  '@nova-lab/timeline@1.2.0-dev.29':
-    resolution: {integrity: sha512-tVOx55OR8fBadIkjzl5K/je4Q8AFL4OzYUuRIGfflsZ/UtXO0b8jEb0+24Al9JyFeTBmB9bqhynZjc/awncwhQ==}
+  '@nova-lab/timeline@2.0.0-dev.59':
+    resolution: {integrity: sha512-MsXaGxXR2VOGWK75WA8AQeMRQF+kr471Kx8OogEBWhcpbCSi0Z7RH9PM/OXzH4HkBEwe7iIng+xaPYKZ7aFgHA==}
 
   '@npmcli/agent@3.0.0':
     resolution: {integrity: sha512-S79NdEgDQd/NGCay6TCoVzXSj74skRZIKJcpJjC5lOq34SZzyI6MqtiiWoiVWoVrTcGjNeC4ipbh1VIHlpfF5Q==}
@@ -2915,6 +2929,9 @@ packages:
     resolution: {integrity: sha512-hYTGkHGNRZnXOFZ1urhINADoqDrGfpy53cjw+dxk84QE0pUDujQzeUeamNs6Mz44/TKD49z2x6/GVSu4ZrtA+Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
+  jsonc-parser@3.3.1:
+    resolution: {integrity: sha512-HUgH65KyejrUFPvHFPbqOY0rsFip3Bo5wb4ngvdi1EpCYWUQDC5V+Y7mZws+DLkr4M//zQJoanu1SP+87Dv1oQ==}
+
   jsonfile@6.2.1:
     resolution: {integrity: sha512-zwOTdL3rFQ/lRdBnntKVOX6k5cKJwEc1HdilT71BWEu7J41gXIB2MRp+vxduPSwZJPWBxEzv4yH1wYLJGUHX4Q==}
 
@@ -4572,7 +4589,7 @@ snapshots:
       '@babel/helper-compilation-targets': 7.29.7
       '@babel/helper-module-transforms': 7.29.7(@babel/core@7.29.7)
       '@babel/helpers': 7.29.7
-      '@babel/parser': 7.29.9
+      '@babel/parser': 7.29.15
       '@babel/template': 7.29.7
       '@babel/traverse': 7.29.7
       '@babel/types': 7.29.8
@@ -4587,7 +4604,7 @@ snapshots:
 
   '@babel/generator@7.29.7':
     dependencies:
-      '@babel/parser': 7.29.9
+      '@babel/parser': 7.29.15
       '@babel/types': 7.29.8
       '@jridgewell/gen-mapping': 0.3.13
       '@jridgewell/trace-mapping': 0.3.31
@@ -4665,6 +4682,8 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  '@babel/helper-string-parser@7.29.15': {}
+
   '@babel/helper-string-parser@7.29.7': {}
 
   '@babel/helper-validator-identifier@7.29.7': {}
@@ -4676,9 +4695,9 @@ snapshots:
       '@babel/template': 7.29.7
       '@babel/types': 7.29.8
 
-  '@babel/parser@7.29.9':
+  '@babel/parser@7.29.15':
     dependencies:
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
 
   '@babel/plugin-proposal-decorators@7.29.7(@babel/core@7.29.7)':
     dependencies:
@@ -4730,7 +4749,7 @@ snapshots:
   '@babel/template@7.29.7':
     dependencies:
       '@babel/code-frame': 7.29.7
-      '@babel/parser': 7.29.9
+      '@babel/parser': 7.29.15
       '@babel/types': 7.29.8
 
   '@babel/traverse@7.29.7':
@@ -4738,12 +4757,17 @@ snapshots:
       '@babel/code-frame': 7.29.7
       '@babel/generator': 7.29.7
       '@babel/helper-globals': 7.29.7
-      '@babel/parser': 7.29.9
+      '@babel/parser': 7.29.15
       '@babel/template': 7.29.7
       '@babel/types': 7.29.8
       debug: 4.4.3
     transitivePeerDependencies:
       - supports-color
+
+  '@babel/types@7.29.15':
+    dependencies:
+      '@babel/helper-string-parser': 7.29.15
+      '@babel/helper-validator-identifier': 7.29.7
 
   '@babel/types@7.29.8':
     dependencies:
@@ -4801,17 +4825,17 @@ snapshots:
     optionalDependencies:
       eslint: 10.9.1(jiti@2.7.0)
 
-  '@endge/computation-sandbox@1.0.1-dev.9(@endge/core@1.11.0-dev.41(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))':
+  '@endge/computation-sandbox@1.0.2-dev.10(@endge/core@2.0.0-dev.76(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))':
     dependencies:
-      '@endge/core': 1.11.0-dev.41(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
+      '@endge/core': 2.0.0-dev.76(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
       '@jitl/quickjs-ng-wasmfile-release-sync': 0.32.0
       quickjs-emscripten-core: 0.32.0
       typescript: 6.0.3
 
-  '@endge/core@1.11.0-dev.41(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)':
+  '@endge/core@2.0.0-dev.76(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)':
     dependencies:
       '@babel/generator': 7.29.7
-      '@babel/parser': 7.29.9
+      '@babel/parser': 7.29.15
       '@babel/types': 7.29.8
       '@endge/utils': 1.0.0-dev.9
       '@raphy-js/raph': 1.0.1-dev.55
@@ -4843,13 +4867,13 @@ snapshots:
     optionalDependencies:
       vue: 3.5.43(typescript@6.0.3)
 
-  '@endge/ui-vue@2.6.0-dev.43(@endge/core@1.11.0-dev.41(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))(@endge/utils@1.0.0-dev.9)(@raphy-js/raph@1.0.1-dev.55)(vue@3.5.43(typescript@6.0.3))':
+  '@endge/ui-vue@3.0.0-dev.95(@endge/core@2.0.0-dev.76(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))(@endge/utils@1.0.0-dev.9)(@raphy-js/raph@1.0.1-dev.55)(vue@3.5.43(typescript@6.0.3))':
     dependencies:
-      '@endge/core': 1.11.0-dev.41(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
+      '@endge/core': 2.0.0-dev.76(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
       '@endge/utils': 1.0.0-dev.9
       '@lucide/vue': 1.46.0(vue@3.5.43(typescript@6.0.3))
       '@nova-lab/core': 1.2.2-dev.274
-      '@nova-lab/timeline': 1.2.0-dev.29
+      '@nova-lab/timeline': 2.0.0-dev.59
       '@raphy-js/raph': 1.0.1-dev.55
       '@tanstack/vue-table': 8.21.3(vue@3.5.43(typescript@6.0.3))
       '@tanstack/vue-virtual': 3.13.29(vue@3.5.43(typescript@6.0.3))
@@ -5233,7 +5257,7 @@ snapshots:
       gl-matrix: 3.4.4
       rbush: 4.0.1
 
-  '@nova-lab/timeline@1.2.0-dev.29':
+  '@nova-lab/timeline@2.0.0-dev.59':
     dependencies:
       '@endge/utils': 1.0.0-dev.9
       '@nova-lab/core': 1.2.2-dev.274
@@ -5886,7 +5910,7 @@ snapshots:
       '@babel/core': 7.29.7
       '@babel/helper-module-imports': 7.29.7
       '@babel/helper-plugin-utils': 7.29.7
-      '@babel/parser': 7.29.9
+      '@babel/parser': 7.29.15
       '@vue/compiler-sfc': 3.5.43
     transitivePeerDependencies:
       - supports-color
@@ -5897,14 +5921,14 @@ snapshots:
       '@babel/core': 7.29.7
       '@babel/helper-module-imports': 7.29.7
       '@babel/helper-plugin-utils': 7.29.7
-      '@babel/parser': 7.29.9
+      '@babel/parser': 7.29.15
       '@vue/compiler-sfc': 3.5.43
     transitivePeerDependencies:
       - supports-color
 
   '@vue/compiler-core@3.5.43':
     dependencies:
-      '@babel/parser': 7.29.9
+      '@babel/parser': 7.29.15
       '@vue/shared': 3.5.43
       entities: 7.0.1
       estree-walker: 2.0.2
@@ -5917,7 +5941,7 @@ snapshots:
 
   '@vue/compiler-sfc@3.5.43':
     dependencies:
-      '@babel/parser': 7.29.9
+      '@babel/parser': 7.29.15
       '@vue/compiler-core': 3.5.43
       '@vue/compiler-dom': 3.5.43
       '@vue/compiler-ssr': 3.5.43
@@ -7335,6 +7359,8 @@ snapshots:
       eslint-visitor-keys: 5.0.1
       verkit: 0.3.2
 
+  jsonc-parser@3.3.1: {}
+
   jsonfile@6.2.1:
     dependencies:
       universalify: 2.0.1
@@ -7453,7 +7479,7 @@ snapshots:
 
   magicast@0.3.5:
     dependencies:
-      '@babel/parser': 7.29.9
+      '@babel/parser': 7.29.15
       '@babel/types': 7.29.8
       source-map-js: 1.2.2
 

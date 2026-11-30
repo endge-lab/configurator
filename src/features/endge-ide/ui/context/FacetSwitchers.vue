@@ -76,7 +76,7 @@ async function select(facet: Facet, document: string): Promise<void> {
 
 <template>
   <template v-for="facet in facets" :key="facet.identity">
-    <Button v-if="readonly" as="span" variant="ghost" size="sm" class="pointer-events-none gap-2 px-2" :title="facet.displayName">
+    <Button v-if="readonly" as="span" variant="ghost" size="sm" class="pointer-events-none gap-2 px-2" :data-tooltip="facet.displayName" :aria-label="facet.displayName">
       <component :is="facetIcon(facet)" class="size-4" :style="{ color: facet.color }" />
       <span>{{ selectionLabel(facet) }}</span>
     </Button>
@@ -87,7 +87,7 @@ async function select(facet: Facet, document: string): Promise<void> {
           size="sm"
           class="gap-2 px-2"
           :disabled="pendingFacet !== null || context.isSwitching() || Endge.context.isFacetLockedBySession(facet.identity)"
-          :title="Endge.context.isFacetLockedBySession(facet.identity) ? `${facet.displayName}: выбор задан сессией` : facet.displayName"
+          :data-tooltip="Endge.context.isFacetLockedBySession(facet.identity) ? `${facet.displayName}: выбор задан сессией` : facet.displayName" :aria-label="Endge.context.isFacetLockedBySession(facet.identity) ? `${facet.displayName}: выбор задан сессией` : facet.displayName"
         >
           <Loader2 v-if="pendingFacet === facet.identity || context.isSwitching()" class="size-4 animate-spin" />
           <component :is="facetIcon(facet)" v-else class="size-4" :style="{ color: facet.color }" />

@@ -25,7 +25,7 @@ const emit = defineEmits<{
     variant="outline"
     size="sm"
     class="source-output-panel__collapsed"
-    :title="expandLabel"
+    :data-tooltip="expandLabel"
     :aria-label="expandLabel"
     @click="emit('update:collapsed', false)"
   >
@@ -56,7 +56,7 @@ const emit = defineEmits<{
         variant="ghost"
         size="icon"
         class="source-output-panel__toggle"
-        :title="collapseLabel"
+        :data-tooltip="collapseLabel"
         :aria-label="collapseLabel"
         @click="emit('update:collapsed', true)"
       >

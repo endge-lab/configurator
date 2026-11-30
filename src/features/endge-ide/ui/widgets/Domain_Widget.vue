@@ -2628,7 +2628,7 @@ function rowClasses(item: FlatFsItem): string {
     <!-- инструменты заголовка -->
     <div class="rounded-none border-x-0 border-t-0 shrink-0">
       <div class="px-2 py-1 flex items-center justify-between gap-1">
-        <TooltipProvider :delay-duration="150">
+        <TooltipProvider>
           <div class="flex items-center gap-0.5">
             <Tooltip>
               <TooltipTrigger as-child>
@@ -2869,7 +2869,7 @@ function rowClasses(item: FlatFsItem): string {
                   class="w-full text-left"
                   :class="[DOMAIN_ROW_LAYOUT, DOMAIN_ROW_COLORS, tabs.activeTabId.value === tabs.catalogModuleTabId(entry.identity) ? 'bg-primary/30 ring-1 ring-secondary/70' : '']"
                   :style="rowPaddingStyle(1)"
-                  :title="entry.identity"
+                  :data-tooltip="entry.identity" :aria-label="entry.identity"
                   @click.stop="openCatalogModule(entry)"
                   @contextmenu="openContextMenu($event, { type: 'catalog-module', entry }, MODULE_CATALOG_FOLDER_PATH)"
                 >

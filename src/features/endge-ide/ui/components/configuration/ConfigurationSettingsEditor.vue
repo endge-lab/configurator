@@ -361,6 +361,17 @@ const defaultRenderers = computed<EndgeConfiguration['defaultRenderers']>({
   },
 })
 
+const defaultTimelinePreset = computed<string | undefined>({
+  get: () => editableConfiguration.value.defaultTimelinePreset,
+  set: (value) => {
+    if (value) {
+      editableConfiguration.value.defaultTimelinePreset = value
+    }
+    else {
+      delete editableConfiguration.value.defaultTimelinePreset
+    }
+  },
+})
 const timelinePresets = computed<EndgeConfiguration['timelinePresets']>({
   get: () => editableConfiguration.value.timelinePresets,
   set: (value) => {
@@ -1658,6 +1669,7 @@ function isEqual(left: unknown, right: unknown): boolean {
               v-if="variant === 'root' && activeSection === 'ui'"
               v-model="defaultRenderers"
               v-model:timeline-presets="timelinePresets"
+              v-model:default-timeline-preset="defaultTimelinePreset"
               :disabled="disabled"
             />
             <WorkspaceRendererSettings

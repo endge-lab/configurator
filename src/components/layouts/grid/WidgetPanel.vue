@@ -300,7 +300,7 @@ function handleIconDrop(event: DragEvent, targetWidget: WidgetDefinition & Widge
                   :class="{
                     'bg-muted-foreground/15 dark:bg-muted-foreground/25 text-card-foreground': isPopupActive(group),
                   }"
-                  :title="`${group.definition.title} (${group.instances.length})`"
+                  :data-tooltip="`${group.definition.title} (${group.instances.length})`" :aria-label="`${group.definition.title} (${group.instances.length})`"
                 >
                   <component :is="getIconComponent(group.definition.icon)" class="size-4" :class="getWidgetIconClass(group.definition)" />
                 </Button>

@@ -109,14 +109,14 @@ function activate(): void {
       <span class="flex min-w-0 flex-1 flex-col">
         <span
           class="truncate text-xs font-medium text-foreground"
-          :title="node.title"
+          :data-tooltip="node.title"
         >
           {{ node.title }}
         </span>
         <span
           v-if="node.kind !== 'group'"
           class="truncate text-[10px] leading-3 text-muted-foreground/75"
-          :title="node.identity"
+          :data-tooltip="node.identity"
         >
           <template v-if="node.alias">{{ node.alias }} {{ $t('uiText.symbol1fdf0d90') }} </template>{{ node.identity }}
           <template v-if="node.relationRole"> {{ $t('uiText.symbol1fdf0d90') }} {{ node.relationRole }}</template>
@@ -132,21 +132,21 @@ function activate(): void {
       <span
         v-if="node.status === 'compile-error'"
         class="inline-flex size-5 shrink-0 items-center justify-center text-amber-400"
-        :title="`${statusLabel}: ${node.diagnosticCount}`"
+        :data-tooltip="`${statusLabel}: ${node.diagnosticCount}`"
       >
         <AlertTriangle class="size-3.5" />
       </span>
       <span
         v-else-if="node.status === 'cycle'"
         class="inline-flex size-5 shrink-0 items-center justify-center text-amber-400"
-        :title="statusLabel ?? undefined"
+        :data-tooltip="statusLabel ?? undefined"
       >
         <RotateCcw class="size-3.5" />
       </span>
       <span
         v-else-if="node.status === 'missing'"
         class="inline-flex size-5 shrink-0 items-center justify-center text-red-400"
-        :title="statusLabel ?? undefined"
+        :data-tooltip="statusLabel ?? undefined"
       >
         <AlertTriangle class="size-3.5" />
       </span>

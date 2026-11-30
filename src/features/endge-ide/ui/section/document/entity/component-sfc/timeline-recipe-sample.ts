@@ -22,7 +22,7 @@ function fieldKind(path: string, value: string | number | boolean): FieldKind {
   return 'scalar'
 }
 
-export function collectTimelineRecipeFields(tasks: readonly object[]): Record<FieldKind, string[]> {
+export function collectTimelineRecipeFields(tasks: readonly object[], includeTaskTimes = true): Record<FieldKind, string[]> {
   const fields = new Map<string, Set<FieldKind>>()
   for (const task of tasks) {
     const visit = (data: object, prefix: string, depth: number) => {
@@ -43,7 +43,7 @@ export function collectTimelineRecipeFields(tasks: readonly object[]): Record<Fi
     }
     visit(task, '', 0)
   }
-  const result: Record<FieldKind, string[]> = { instant: ['startTime', 'endTime'], duration: [], scalar: [] }
+  const result: Record<FieldKind, string[]> = { instant: includeTaskTimes ? ['startTime', 'endTime'] : [], duration: [], scalar: [] }
   for (const [path, types] of fields) {
     const type = types.size === 1 ? [...types][0] : 'scalar'
     if (!result[type].includes(path)) {

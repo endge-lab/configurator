@@ -210,7 +210,7 @@ onBeforeUnmount(() => {
               <i
                 v-if="recordingEnabled"
                 class="ti ti-player-record-filled text-red-500 shrink-0"
-                title="Запись идёт"
+                data-tooltip="Запись идёт"
               />
               <span class="text-xs" :class="recordingEnabled ? 'text-red-500' : 'text-muted-foreground'">
                 {{ recordingEnabled ? $t('uiText.recordingInProgressD97363a1') : $t('uiText.recordingStopped4613e383') }}

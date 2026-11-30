@@ -22,7 +22,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <TooltipProvider :delay-duration="300">
+  <TooltipProvider>
     <Tooltip>
       <TooltipTrigger as-child>
         <Button

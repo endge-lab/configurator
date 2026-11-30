@@ -465,7 +465,7 @@ onBeforeUnmount(() => {
         size="icon"
         :class="hierarchyPanelVisible ? 'text-sky-500' : 'text-muted-foreground'"
         :aria-pressed="hierarchyPanelVisible"
-        :title="hierarchyPanelVisible ? 'Скрыть SFC hierarchy' : 'Показать SFC hierarchy'"
+        :data-tooltip="hierarchyPanelVisible ? 'Скрыть SFC hierarchy' : 'Показать SFC hierarchy'"
         aria-label="Показать SFC hierarchy"
         @click="hierarchyPanelVisible = !hierarchyPanelVisible"
       >
@@ -478,7 +478,7 @@ onBeforeUnmount(() => {
         size="icon"
         :class="propsPanelVisible ? 'text-sky-500' : 'text-muted-foreground'"
         :aria-pressed="propsPanelVisible"
-        :title="propsPanelVisible ? 'Скрыть входящие props' : 'Показать входящие props'"
+        :data-tooltip="propsPanelVisible ? 'Скрыть входящие props' : 'Показать входящие props'"
         aria-label="Показать входящие props"
         @click="propsPanelVisible = !propsPanelVisible"
       >

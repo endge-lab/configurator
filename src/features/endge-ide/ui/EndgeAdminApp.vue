@@ -360,7 +360,7 @@ async function runIntegrationMenuAction(entry: RegisteredConfiguratorMenuItem): 
         type="button"
         class="inline-flex items-center gap-1.5 rounded-md px-2 py-1 transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
         :disabled="!entry.item.action"
-        :title="`${entry.item.title} · ${entry.integrationIdentity}`"
+        :data-tooltip="`${entry.item.title} · ${entry.integrationIdentity}`" :aria-label="`${entry.item.title} · ${entry.integrationIdentity}`"
         @click="runIntegrationMenuAction(entry)"
       >
         <component
@@ -379,7 +379,7 @@ async function runIntegrationMenuAction(entry: RegisteredConfiguratorMenuItem): 
         type="button"
         class="inline-flex size-8 items-center justify-center rounded-md border border-transparent bg-transparent text-muted-foreground transition-colors hover:border-border hover:bg-accent hover:text-foreground disabled:cursor-wait disabled:opacity-50"
         :disabled="!startupCompositionIdentity || context.isSwitching() || isLaunchingStartupRuntime"
-        :title="launchStartupRuntimeTitle"
+        :data-tooltip="launchStartupRuntimeTitle"
         aria-label="Запустить Runtime Preview стартовой Composition"
         @click="launchStartupRuntime"
       >
@@ -389,7 +389,7 @@ async function runIntegrationMenuAction(entry: RegisteredConfiguratorMenuItem): 
       <button
         type="button"
         class="inline-flex size-8 items-center justify-center rounded-md border border-transparent bg-transparent text-muted-foreground transition-colors hover:border-border hover:bg-accent hover:text-foreground"
-        title="Открыть профили сборки"
+        data-tooltip="Открыть профили сборки"
         aria-label="Открыть профили сборки Execution Bundle"
         @click="openExecutionBundleProfiles"
       >

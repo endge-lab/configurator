@@ -34,7 +34,8 @@ function shouldShowApplicationLoader(): boolean {
     return false
   }
 
-  const initialLocation = `${window.location.pathname}${window.location.search}${window.location.hash}`
+  // Как и при начальной навигации, используем адрес без базового пути приложения.
+  const initialLocation = router.options.history.location
   const routeName = router.resolve(initialLocation).name
   return routeName === 'configurator' || routeName === 'debugger'
 }

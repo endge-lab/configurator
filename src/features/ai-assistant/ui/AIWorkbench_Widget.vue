@@ -78,7 +78,7 @@ function onKeydown(event: KeyboardEvent): void {
             {{ model.displayName }} {{ $t('uiText.symbol1fdf0d90') }} {{ model.adapter }}
           </option>
         </select>
-        <Button size="icon" variant="ghost" :disabled="!state.selectedModelId || state.running" :title="$t('aiWorkbench.widget.newDialog')" @click="AIWorkbench.newConversation()">
+        <Button size="icon" variant="ghost" :disabled="!state.selectedModelId || state.running" :data-tooltip="$t('aiWorkbench.widget.newDialog')" :aria-label="$t('aiWorkbench.widget.newDialog')" @click="AIWorkbench.newConversation()">
           <Plus class="size-4" />
         </Button>
       </header>

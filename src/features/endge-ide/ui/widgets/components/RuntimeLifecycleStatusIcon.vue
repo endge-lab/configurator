@@ -24,7 +24,7 @@ const presentation = computed(() => {
 <template>
   <span
     class="pointer-events-none inline-flex size-5 shrink-0 items-center justify-center"
-    :title="presentation.label"
+    :data-tooltip="presentation.label"
     :aria-label="presentation.label"
   >
     <component :is="presentation.icon" class="size-3.5" :class="presentation.className" stroke-width="2" />

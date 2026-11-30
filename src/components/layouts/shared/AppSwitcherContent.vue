@@ -101,7 +101,7 @@ watch([open, catalog], ([isOpen, currentCatalog]) => {
     <DropdownMenuTrigger as-child>
       <slot>
         <Button variant="ghost" size="sm" class="gap-2 px-2 hover:bg-muted-foreground/10 dark:hover:bg-muted-foreground/20 hover:text-card-foreground">
-          <span class="max-w-64 truncate text-xs font-medium" :title="activeBackendURL">
+          <span class="max-w-64 truncate text-xs font-medium" :data-tooltip="activeBackendURL">
             {{ activeConnectionLabel }}
           </span>
           <ChevronsUpDown class="size-4 text-muted-foreground" />

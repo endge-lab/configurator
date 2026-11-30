@@ -140,7 +140,7 @@ defineExpose({ open })
               <p class="truncate text-sm font-medium">
                 {{ connection.name }}
               </p>
-              <p class="mt-1 truncate font-mono text-[11px] text-muted-foreground" :title="connection.baseUrl">
+              <p class="mt-1 truncate font-mono text-[11px] text-muted-foreground" :data-tooltip="connection.baseUrl">
                 {{ connection.baseUrl }}
               </p>
             </div>
@@ -149,7 +149,7 @@ defineExpose({ open })
               variant="ghost"
               size="icon"
               class="size-8 text-muted-foreground hover:text-destructive"
-              :title="$t('backendConnections.deleteLocal')"
+              :data-tooltip="$t('backendConnections.deleteLocal')" :aria-label="$t('backendConnections.deleteLocal')"
               @click="removeLocalConnection(connection.name, connection.baseUrl)"
             >
               <Trash2 class="size-4" />
@@ -177,7 +177,7 @@ defineExpose({ open })
               <p class="truncate text-sm font-medium">
                 {{ connection.name }}
               </p>
-              <p class="mt-1 truncate font-mono text-[11px] text-muted-foreground" :title="connection.baseUrl">
+              <p class="mt-1 truncate font-mono text-[11px] text-muted-foreground" :data-tooltip="connection.baseUrl">
                 {{ connection.baseUrl }}
               </p>
             </div>
@@ -187,7 +187,7 @@ defineExpose({ open })
               size="icon"
               class="size-8 text-muted-foreground hover:text-destructive"
               :disabled="deletingKey === `environment:${connection.id}`"
-              :title="$t('backendConnections.deleteEnvironment')"
+              :data-tooltip="$t('backendConnections.deleteEnvironment')" :aria-label="$t('backendConnections.deleteEnvironment')"
               @click="removeEnvironmentConnection(connection.id, connection.name)"
             >
               <Loader2 v-if="deletingKey === `environment:${connection.id}`" class="size-4 animate-spin" />

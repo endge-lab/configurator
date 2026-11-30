@@ -3,9 +3,11 @@ import type { DomainDocumentType } from '@endge/core'
 import type { DocumentDependencyTreeResult } from '@/features/endge-ide/services/document-dependencies/document-dependency-types'
 
 import { Endge } from '@endge/core'
+import { watch } from 'vue'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import DocumentDependenciesPanel from '@/features/endge-ide/ui/components/document-dependencies/DocumentDependenciesPanel.vue'
 import DocumentDependenciesToggle from '@/features/endge-ide/ui/components/document-dependencies/DocumentDependenciesToggle.vue'
+import ResourceDependenciesPanel from '@/features/endge-ide/ui/components/document-dependencies/ResourceDependenciesPanel.vue'
 import SourceEditorSplitView from '@/features/endge-ide/ui/components/source-document-editor/SourceEditorSplitView.vue'
 import { useSmartTabViewState } from '@/features/endge-ide/ui/smart-tabs'
 
@@ -17,6 +19,12 @@ defineProps<{
   dependencySource?: string | null
   dependencyDraft?: unknown
   dependencyTree?: DocumentDependencyTreeResult | null
+  dependencyCursor?: number | null
+  dependencyActive?: boolean
+}>()
+
+const emit = defineEmits<{
+  dependenciesVisibleChange: [visible: boolean]
 }>()
 
 const dependenciesVisible = useSmartTabViewState<boolean>(
@@ -26,6 +34,7 @@ const dependenciesVisible = useSmartTabViewState<boolean>(
     validate: value => typeof value === 'boolean',
   },
 )
+watch(dependenciesVisible, visible => emit('dependenciesVisibleChange', visible), { immediate: true })
 const dependencySplitRatio = useSmartTabViewState<number>(
   'document.dependencies.split-ratio',
   {
@@ -72,7 +81,18 @@ const dependencySplitRatio = useSmartTabViewState<number>(
           <slot />
         </template>
         <template #output>
+          <ResourceDependenciesPanel
+            v-if="!dependencyTree && (documentType === 'style' || documentType === 'i18n-bundles')"
+            :key="`${documentType}:${identity}`"
+            :type="documentType"
+            :identity="identity"
+            :label="displayName || identity"
+            :source="dependencySource ?? ''"
+            :active="dependencyActive !== false"
+            :cursor="dependencyCursor"
+          />
           <DocumentDependenciesPanel
+            v-else
             :id="documentId"
             :document-type="documentType"
             :identity="identity"

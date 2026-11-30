@@ -522,7 +522,7 @@ defineExpose({ open })
               <label
                 v-if="isPlatformAdmin"
                 class="flex items-center justify-end gap-2 whitespace-nowrap px-1 text-[11px] text-muted-foreground"
-                title="Сделать подключение доступным всем пользователям"
+                data-tooltip="Сделать подключение доступным всем пользователям"
               >
                 <Globe2 v-if="connectionForm.visibility === 'public'" class="size-3.5" />
                 <LockKeyhole v-else class="size-3.5" />
@@ -543,14 +543,14 @@ defineExpose({ open })
                   variant="ghost"
                   class="size-8"
                   :class="initialModelForm.isDefault && 'text-amber-500'"
-                  :title="initialModelForm.isDefault ? 'Снять модель по умолчанию' : 'Назначить модель по умолчанию'"
+                  :data-tooltip="initialModelForm.isDefault ? 'Снять модель по умолчанию' : 'Назначить модель по умолчанию'" :aria-label="initialModelForm.isDefault ? 'Снять модель по умолчанию' : 'Назначить модель по умолчанию'"
                   @click="initialModelForm.isDefault = !initialModelForm.isDefault"
                 >
                   <Star class="size-4" :class="initialModelForm.isDefault && 'fill-current'" />
                 </Button>
               </div>
               <div class="flex items-center justify-end gap-1">
-                <Button type="button" size="icon" variant="ghost" class="size-9" title="Отменить" @click="cancelConnectionCreate">
+                <Button type="button" size="icon" variant="ghost" class="size-9" data-tooltip="Отменить" aria-label="Отменить" @click="cancelConnectionCreate">
                   <X class="size-4" />
                 </Button>
                 <Button type="submit" size="sm" class="h-9" :disabled="loading || !canCreateConnection">
@@ -563,7 +563,7 @@ defineExpose({ open })
 
           <div v-for="connection in filteredConnections" :key="connection.id" class="border-b last:border-b-0">
             <div class="group flex items-center gap-2 px-3 py-2.5 transition-colors hover:bg-muted/35">
-              <Button size="icon" variant="ghost" class="size-8 shrink-0" :title="isExpanded(connection.id) ? 'Свернуть' : 'Развернуть'" @click="toggleExpanded(connection.id)">
+              <Button size="icon" variant="ghost" class="size-8 shrink-0" :data-tooltip="isExpanded(connection.id) ? 'Свернуть' : 'Развернуть'" :aria-label="isExpanded(connection.id) ? 'Свернуть' : 'Развернуть'" @click="toggleExpanded(connection.id)">
                 <ChevronDown v-if="isExpanded(connection.id)" class="size-4 text-muted-foreground" /><ChevronRight v-else class="size-4 text-muted-foreground" />
               </Button>
               <span
@@ -587,10 +587,10 @@ defineExpose({ open })
                 :checked="connection.enabled"
                 :disabled="loading || !connection.canManage"
                 :aria-label="connection.enabled ? 'Отключить подключение' : 'Включить подключение'"
-                :title="connection.enabled ? 'Отключить подключение' : 'Включить подключение'"
+                :data-tooltip="connection.enabled ? 'Отключить подключение' : 'Включить подключение'"
                 @update:checked="toggleConnection(connection)"
               />
-              <Button v-if="connection.canManage" size="icon" variant="ghost" class="size-8" title="Редактировать подключение" @click="beginConnectionEdit(connection)">
+              <Button v-if="connection.canManage" size="icon" variant="ghost" class="size-8" data-tooltip="Редактировать подключение" aria-label="Редактировать подключение" @click="beginConnectionEdit(connection)">
                 <Pencil class="size-3.5" />
               </Button>
               <Button
@@ -598,7 +598,7 @@ defineExpose({ open })
                 size="icon"
                 variant="ghost"
                 class="size-8 text-destructive hover:text-destructive"
-                title="Удалить подключение"
+                data-tooltip="Удалить подключение" aria-label="Удалить подключение"
                 @click="deleteConnection(connection)"
               >
                 <Trash2 class="size-3.5" />
@@ -644,7 +644,7 @@ defineExpose({ open })
                     class="size-7 shrink-0"
                     :class="model.isDefault ? 'text-amber-500' : 'text-muted-foreground'"
                     :disabled="loading || !model.enabled"
-                    :title="model.isDefault ? 'Снять модель по умолчанию' : 'Назначить модель по умолчанию'"
+                    :data-tooltip="model.isDefault ? 'Снять модель по умолчанию' : 'Назначить модель по умолчанию'" :aria-label="model.isDefault ? 'Снять модель по умолчанию' : 'Назначить модель по умолчанию'"
                     @click="makeDefault(model)"
                   >
                     <Star class="size-3.5" :class="model.isDefault && 'fill-current'" />
@@ -662,10 +662,10 @@ defineExpose({ open })
                     :checked="model.enabled"
                     :disabled="loading || !model.canManage"
                     :aria-label="model.enabled ? 'Отключить модель' : 'Включить модель'"
-                    :title="model.enabled ? 'Отключить модель' : 'Включить модель'"
+                    :data-tooltip="model.enabled ? 'Отключить модель' : 'Включить модель'"
                     @update:checked="toggleModel(model)"
                   />
-                  <Button v-if="model.canManage" size="icon" variant="ghost" class="size-8" title="Редактировать модель" @click="beginModelEdit(model)">
+                  <Button v-if="model.canManage" size="icon" variant="ghost" class="size-8" data-tooltip="Редактировать модель" aria-label="Редактировать модель" @click="beginModelEdit(model)">
                     <Pencil class="size-3.5" />
                   </Button>
                   <Button
@@ -673,7 +673,7 @@ defineExpose({ open })
                     size="icon"
                     variant="ghost"
                     class="size-8 text-destructive hover:text-destructive"
-                    title="Удалить модель"
+                    data-tooltip="Удалить модель" aria-label="Удалить модель"
                     @click="deleteModel(model)"
                   >
                     <Trash2 class="size-3.5" />
@@ -703,7 +703,7 @@ defineExpose({ open })
                     variant="ghost"
                     class="size-8"
                     :class="modelForm.isDefault && 'text-amber-500'"
-                    :title="modelForm.isDefault ? 'Снять модель по умолчанию' : 'Назначить модель по умолчанию'"
+                    :data-tooltip="modelForm.isDefault ? 'Снять модель по умолчанию' : 'Назначить модель по умолчанию'" :aria-label="modelForm.isDefault ? 'Снять модель по умолчанию' : 'Назначить модель по умолчанию'"
                     @click="modelForm.isDefault = !modelForm.isDefault"
                   >
                     <Star class="size-4" :class="modelForm.isDefault && 'fill-current'" />

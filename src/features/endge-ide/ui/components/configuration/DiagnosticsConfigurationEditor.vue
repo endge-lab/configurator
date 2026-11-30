@@ -482,7 +482,7 @@ function setRoutePhase(route: EndgeDiagnosticsRoute, value: unknown): void {
 </script>
 
 <template>
-  <TooltipProvider :delay-duration="200">
+  <TooltipProvider>
     <div class="diagnostics-layout min-h-full">
       <header class="diagnostics-padding border-b bg-background py-5">
         <div class="flex flex-wrap items-start justify-between gap-3">
@@ -909,7 +909,7 @@ function setRoutePhase(route: EndgeDiagnosticsRoute, value: unknown): void {
                       class="size-8 shrink-0"
                       :disabled="disabled"
                       :aria-label="`${shortcutLabels[operation]}: ${$t('diagnostics.hotkeys.advanced')}`"
-                      :title="$t('diagnostics.hotkeys.advanced')"
+                      :data-tooltip="$t('diagnostics.hotkeys.advanced')"
                     >
                       <SlidersHorizontal class="size-3.5" />
                     </Button>

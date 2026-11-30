@@ -405,7 +405,7 @@ async function save(): Promise<void> {
               dragFieldIndex === index ? 'opacity-50' : '',
               dragOverFieldIndex === index && dragFieldIndex !== index ? 'ring-1 ring-primary' : '',
             ]"
-            :title="fieldSummary(field)"
+            :data-tooltip="fieldSummary(field)" :aria-label="fieldSummary(field)"
             @click="selectedIndex = index"
             @dragstart="(e: DragEvent) => onFieldDragStart(e, index)"
             @dragover="(e: DragEvent) => onFieldDragOver(e, index)"
@@ -504,7 +504,7 @@ async function save(): Promise<void> {
                     variant="outline"
                     size="sm"
                     class="shrink-0"
-                    title="Текущая дата (+0d)"
+                    data-tooltip="Текущая дата (+0d)" aria-label="Текущая дата (+0d)"
                     @click="setDefaultToToday"
                   >
                     <Clock class="size-4 mr-1" />
@@ -516,7 +516,7 @@ async function save(): Promise<void> {
                     variant="outline"
                     size="sm"
                     class="shrink-0"
-                    title="Минус 7 дней"
+                    data-tooltip="Минус 7 дней" aria-label="Минус 7 дней"
                     @click="setDefaultToRelative(-7)"
                   >
                     {{ $t('uiText.text783fa7f6') }}
@@ -527,7 +527,7 @@ async function save(): Promise<void> {
                     variant="outline"
                     size="sm"
                     class="shrink-0"
-                    title="Плюс 7 дней"
+                    data-tooltip="Плюс 7 дней" aria-label="Плюс 7 дней"
                     @click="setDefaultToRelative(7)"
                   >
                     {{ $t('uiText.text83cc015c') }}

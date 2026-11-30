@@ -479,7 +479,7 @@ watch(
             {{ $t('uiText.idA078622f') }} {{ editor.id }} {{ $t('uiText.identityD63b139a') }} {{ editor.identity ?? "-" }}
           </div>
         </div>
-        <TooltipProvider :delay-duration="120">
+        <TooltipProvider>
           <Tooltip>
             <TooltipTrigger as-child>
               <Button
@@ -553,7 +553,7 @@ watch(
               >
                 <span class="text-xs font-medium">{{ $t('uiText.tableColumnsB0cc3715') }}</span>
                 <div class="flex items-center gap-1">
-                  <TooltipProvider :delay-duration="120">
+                  <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger as-child>
                         <Button
@@ -601,7 +601,7 @@ watch(
                       ? 'ring-1 ring-primary'
                       : '',
                   ]"
-                  :title="col.title"
+                  :data-tooltip="col.title" :aria-label="col.title"
                   @click="selectedColumnIndex = index"
                   @dragstart="(e: DragEvent) => onColumnDragStart(e, index)"
                   @dragover="(e: DragEvent) => onColumnDragOver(e, index)"

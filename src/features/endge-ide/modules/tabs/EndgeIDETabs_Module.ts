@@ -528,6 +528,15 @@ export class EndgeIDETabs_Module {
     )
   }
 
+  // Reads the live source without serializing the tab or checking its dirty snapshot.
+  public getOpenSourceDocument(identity: string, type: DomainDocumentType): string | undefined {
+    const documentId = resolveEndgeIDEDocumentIdentity(identity, type)
+    const editor = this._sessionByTabId.get(`${type}-${documentId || 'empty'}`)?.editor as
+      { source?: unknown, sourceText?: unknown } | undefined
+    const source = type === 'i18n-bundles' ? editor?.sourceText : editor?.source
+    return typeof source === 'string' ? source : undefined
+  }
+
   public getDirtySourceDocuments() {
     return this.openTabs.value.flatMap((tab) => {
       if (tab.viewId !== VIEW_ID_DOCUMENT || !this.isTabDirty(tab.id)) {

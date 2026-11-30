@@ -1,5 +1,6 @@
 import type { DeliveryModule, ModuleArtifactLoader, ModuleManifest, ModuleReference } from '@endge/core'
 import type { VueModuleExports, VueModuleHost } from '@endge/ui-vue'
+import { moduleManifestHasCode, readTimelinePresetDefinitions } from '@endge/core'
 import { createVueModuleArtifact } from '@endge/ui-vue'
 import { unzipSync } from 'fflate'
 
@@ -32,7 +33,7 @@ export interface CatalogModuleDetail extends CatalogModule {
 interface CatalogVersionDescriptor extends CatalogModuleVersion {
   moduleArchived?: boolean
   archiveUrl: string
-  assets: { js: string, css?: string }
+  assets: { js?: string, css?: string, timelinePresets?: string }
 }
 
 export class ServiceBackendModulesHttpAdapter {
@@ -106,10 +107,10 @@ export class ServiceBackendModulesHttpAdapter {
 
   public isCompatibleManifest(manifest: ModuleManifest | undefined, reference: ModuleReference): boolean {
     return manifest?.identity === reference.identity && manifest.version === reference.version
-      && manifest.formatVersion === 1 && manifest.hostApi === 1
+      && (manifest.formatVersion === 1 || manifest.formatVersion === 2) && manifest.hostApi === 1
   }
 
-  public async readDeliveryModule(reference: ModuleReference, signal: AbortSignal): Promise<DeliveryModule> {
+  public async readVersionArchive(reference: ModuleReference, signal?: AbortSignal): Promise<{ manifest: ModuleManifest, hasCss: boolean, files: Record<string, Uint8Array> }> {
     const descriptor = await this._json<CatalogVersionDescriptor>(this._version(reference), { signal })
     if (!this.isCompatibleManifest(descriptor.manifest, reference)) {
       throw new Error('Incompatible module manifest')
@@ -120,15 +121,25 @@ export class ServiceBackendModulesHttpAdapter {
     if (sha256 !== descriptor.sha256 || archive.byteLength !== descriptor.size || archive.byteLength > 15 * 1024 * 1024) {
       throw new Error('Module archive failed integrity validation')
     }
-    signal.throwIfAborted()
-    const files = unzipSync(new Uint8Array(archive), { filter: entry => entry.name === 'module.js' || entry.name === 'module.css' })
+    signal?.throwIfAborted()
+    const files = unzipSync(new Uint8Array(archive), {
+      filter: entry => ['module.js', 'module.css', 'timeline-presets.json'].includes(entry.name),
+    })
+    return { manifest: descriptor.manifest, hasCss: descriptor.hasCss, files }
+  }
+
+  public async readDeliveryModule(reference: ModuleReference, signal: AbortSignal): Promise<DeliveryModule> {
+    const { manifest, hasCss, files } = await this.readVersionArchive(reference, signal)
     const decoder = new TextDecoder('utf-8', { fatal: true })
-    if (!files['module.js']?.length || Boolean(files['module.css']) !== descriptor.hasCss) {
+    if (Boolean(files['module.js']?.length) !== moduleManifestHasCode(manifest) || Boolean(files['module.css']) !== hasCss) {
       throw new Error('Module archive assets disagree with the catalog')
     }
     return {
-      manifest: descriptor.manifest,
-      js: decoder.decode(files['module.js']),
+      manifest,
+      ...(files['module.js'] ? { js: decoder.decode(files['module.js']) } : {}),
+      ...(manifest.formatVersion === 2 ? {
+        timelinePresets: readTimelinePresetDefinitions(JSON.parse(decoder.decode(files['timeline-presets.json'])), manifest),
+      } : {}),
       ...(files['module.css'] ? { css: decoder.decode(files['module.css']) } : {}),
     }
   }
@@ -140,6 +151,18 @@ export class ServiceBackendModulesHttpAdapter {
       if (!this.isCompatibleManifest(manifest, reference)) {
         throw new Error(`Incompatible module manifest for "${reference.identity}@${reference.version}".`)
       }
+      const presetPath = descriptor.assets.timelinePresets
+      const definitions = manifest.formatVersion === 2
+        ? readTimelinePresetDefinitions(presetPath
+            ? await (await this._request(this._assetURL(presetPath, reference, 'timeline-presets.json'), { signal })).json()
+            : undefined, manifest)
+        : undefined
+      if (!moduleManifestHasCode(manifest)) {
+        return createVueModuleArtifact(undefined, undefined, undefined, manifest, definitions)
+      }
+      if (!descriptor.assets.js) {
+        throw new Error('Module catalog did not provide module.js')
+      }
       const js = this._assetURL(descriptor.assets.js, reference, 'module.js')
       const cssURL = descriptor.assets.css && this._assetURL(descriptor.assets.css, reference, 'module.css')
       const [dependencies, css] = await Promise.all([
@@ -149,7 +172,7 @@ export class ServiceBackendModulesHttpAdapter {
       signal.throwIfAborted()
       const module = await import(/* @vite-ignore */ js) as VueModuleExports
       signal.throwIfAborted()
-      return createVueModuleArtifact(module, dependencies, css)
+      return createVueModuleArtifact(module, dependencies, css, manifest, definitions)
     }
   }
 

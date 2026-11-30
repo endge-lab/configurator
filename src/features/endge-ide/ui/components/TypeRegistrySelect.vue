@@ -65,7 +65,7 @@ function openType(event: MouseEvent): void {
 </script>
 
 <template>
-  <div class="min-w-0" title="Cmd/Ctrl + click: открыть пользовательский тип" @click.capture="openType">
+  <div class="min-w-0" data-tooltip="Cmd/Ctrl + click: открыть пользовательский тип" @click.capture="openType">
     <SearchableSelect
       :model-value="modelValue"
       :options="options"

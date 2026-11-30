@@ -12,6 +12,7 @@ const props = defineProps<{ disabled?: boolean, facet?: boolean }>()
 const model = defineModel<EndgeConfiguration['defaultRenderers']>()
 const overrides = defineModel<EndgeConfigurationPatch['defaultRenderers']>('overrides')
 const timelinePresets = defineModel<EndgeConfiguration['timelinePresets']>('timelinePresets')
+const defaultTimelinePreset = defineModel<string>('defaultTimelinePreset')
 interface RendererOption {
   reference: ModuleRendererReference
   label: string
@@ -57,6 +58,9 @@ function selectPreset(reference: ModuleTimelinePresetReference, selected: boolea
     next.push(reference)
   }
   timelinePresets.value = next.length ? next : undefined
+  if (!selected && defaultTimelinePreset.value === reference.name) {
+    defaultTimelinePreset.value = undefined
+  }
 }
 
 const tags = computed(() => {
@@ -220,6 +224,20 @@ watch(catalog.state, async (state, _previous, onCleanup) => {
           <summary class="cursor-pointer text-sm font-medium">
             {{ t('moduleCatalog.timelineChartPresets') }}
           </summary>
+          <label v-if="timelinePresets?.length" class="mt-3 grid gap-1 text-sm">
+            {{ t('timelineEditor.presets.applicationDefault') }}
+            <select
+              class="h-8 rounded-md border bg-background px-2"
+              :disabled="disabled"
+              :value="defaultTimelinePreset ?? ''"
+              @change="defaultTimelinePreset = ($event.target as HTMLSelectElement).value || undefined"
+            >
+              <option value="">{{ t('timelineEditor.standard') }}</option>
+              <option v-for="reference in timelinePresets" :key="presetKey(reference)" :value="reference.name">
+                {{ presetOptions.find(option => presetKey(option.reference) === presetKey(reference))?.label ?? reference.name }}
+              </option>
+            </select>
+          </label>
           <ul v-if="presetOptions.length" class="mt-2 space-y-1">
             <li v-for="option in presetOptions" :key="presetKey(option.reference)">
               <label class="flex items-start gap-2 rounded-sm p-1 text-sm">

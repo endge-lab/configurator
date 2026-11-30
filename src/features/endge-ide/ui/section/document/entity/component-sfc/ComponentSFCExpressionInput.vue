@@ -10,6 +10,7 @@ import { computed, nextTick, ref, useId, watch } from 'vue'
 
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Textarea } from '@/components/ui/textarea'
 
 const props = defineProps<{
   modelValue: string
@@ -17,7 +18,15 @@ const props = defineProps<{
   placeholder?: string
   bindings?: Readonly<Record<string, unknown>>
   ariaLabel?: string
+  ariaDescribedby?: string
   inputClass?: HTMLAttributes['class']
+  templateText?: boolean
+  multiline?: boolean
+  contextualOnly?: boolean
+  disabled?: boolean
+  error?: string
+  id?: string
+  list?: string
 }>()
 
 const emit = defineEmits<{
@@ -40,8 +49,8 @@ watch(
   () => refreshSuggestions(),
 )
 
-function inputElement(): HTMLInputElement | null {
-  return inputRoot.value?.querySelector('input') ?? null
+function inputElement(): HTMLInputElement | HTMLTextAreaElement | null {
+  return inputRoot.value?.querySelector('input, textarea') ?? null
 }
 
 function updateValue(value: string | number): void {
@@ -53,15 +62,26 @@ function updateValue(value: string | number): void {
 function refreshSuggestions(source = props.modelValue): void {
   const input = inputElement()
   const cursor = input?.selectionStart ?? source.length
+  const reference = props.templateText
+    ? source.slice(0, cursor).match(/(?<!\\)\$(?:[a-z_][\w$]*(?:\.[\w$]*)*)?$/i)
+    : undefined
+  if (props.list || (props.templateText && !reference) || (props.contextualOnly && !source.includes('$'))) {
+    suggestions.value = []
+    open.value = false
+    return
+  }
+  const start = reference?.index ?? 0
   const next = resolveComponentSFCExpressionCompletions({
-    source,
-    cursor,
+    source: source.slice(start),
+    cursor: cursor - start,
     scope: props.scope,
     context: Endge.context.runtimeSnapshot(),
     configurations: Endge.configurationSchema.list(),
     bindings: props.bindings,
   })
-  suggestions.value = next
+  suggestions.value = start
+    ? next.map(item => ({ ...item, replace: { start: item.replace.start + start, end: item.replace.end + start } }))
+    : next
   activeIndex.value = next.length ? Math.min(activeIndex.value, next.length - 1) : 0
   open.value = next.length > 0
 }
@@ -131,7 +151,7 @@ function onKeydown(event: KeyboardEvent): void {
     moveActive(event.key === 'ArrowDown' ? 1 : -1)
     return
   }
-  if (event.key === 'Enter' && !open.value) {
+  if (event.key === 'Enter' && !open.value && !props.multiline) {
     emit('commit')
   }
   if ((event.key === 'Enter' || event.key === 'Tab') && open.value) {
@@ -141,7 +161,9 @@ function onKeydown(event: KeyboardEvent): void {
     }
     if (props.modelValue.slice(suggestion.replace.start, suggestion.replace.end) === suggestion.insertText) {
       open.value = false
-      emit('commit')
+      if (!props.multiline) {
+        emit('commit')
+      }
       return
     }
     event.preventDefault()
@@ -155,14 +177,21 @@ function onKeydown(event: KeyboardEvent): void {
   <Popover v-model:open="open">
     <PopoverTrigger as-child>
       <div ref="inputRoot" class="w-full">
-        <Input
+        <component
+          :is="multiline ? Textarea : Input"
+          :id="id"
           :model-value="modelValue"
+          :disabled="disabled"
+          :aria-invalid="error ? true : undefined"
+          :data-tooltip="error || undefined"
           :class="inputClass"
           :placeholder="placeholder"
-          role="combobox"
+          :list="list"
+          :role="multiline ? undefined : 'combobox'"
           aria-autocomplete="list"
           :aria-label="ariaLabel"
-          :aria-expanded="open"
+          :aria-describedby="ariaDescribedby"
+          :aria-expanded="multiline ? undefined : open"
           :aria-controls="listboxId"
           :aria-activedescendant="activeOptionId"
           autocomplete="off"
@@ -176,7 +205,7 @@ function onKeydown(event: KeyboardEvent): void {
     </PopoverTrigger>
 
     <PopoverContent
-      class="w-[22rem] max-w-[calc(100vw-1rem)] overflow-hidden p-1 shadow-lg"
+      class="z-[10002] w-[22rem] max-w-[calc(100vw-1rem)] overflow-hidden p-1 shadow-lg"
       align="start"
       side-offset="4"
     >

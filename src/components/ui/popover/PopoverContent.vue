@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue'
+import { cn } from '@/shared/tools/utils'
 
 defineOptions({ inheritAttrs: false })
 
@@ -22,11 +23,10 @@ const popover: PopoverCtx = injectedPopover
 const contentEl = ref<HTMLElement | null>(null)
 const style = ref<Record<string, string>>({})
 
-const mergedClass = computed<string>(() => {
-  const base = 'z-[9999] pointer-events-auto rounded-lg border bg-background'
-  const user = (attrs.class as string | undefined) ?? ''
-  return `${base} ${user}`.trim()
-})
+const mergedClass = computed(() => cn(
+  'z-[9999] pointer-events-auto rounded-lg border bg-background',
+  attrs.class as string | undefined,
+))
 
 function updatePosition(): void {
   const t = popover.triggerEl.value

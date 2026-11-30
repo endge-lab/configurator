@@ -235,7 +235,7 @@ async function applyImport(): Promise<void> {
           >
             <Link2 v-if="sourceMode === 'url'" class="size-5 shrink-0 text-primary" />
             <FileCode2 v-else class="size-5 shrink-0 text-primary" />
-            <div class="min-w-0 flex-1 truncate text-sm font-medium" :title="state.sourceName">
+            <div class="min-w-0 flex-1 truncate text-sm font-medium" :data-tooltip="state.sourceName">
               {{ state.sourceName }}
             </div>
             <Button

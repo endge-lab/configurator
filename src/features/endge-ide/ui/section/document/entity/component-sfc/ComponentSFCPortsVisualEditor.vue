@@ -470,7 +470,7 @@ function toPortName(identity: string): string {
             variant="ghost"
             size="icon"
             class="size-8 shrink-0"
-            title="Убрать из настройки"
+            data-tooltip="Убрать из настройки" aria-label="Убрать из настройки"
             :disabled="!projection.editable"
             @click="removeEvent(item.name)"
           >

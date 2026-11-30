@@ -13,7 +13,7 @@ import ComponentSFCInteractionBindingEditor from '@/features/endge-ide/ui/sectio
 
 const props = defineProps<{
   modelValue: ComponentSFCInteractionTrigger[]
-  kind: 'cancel' | 'commit' | 'generic' | 'shortcut'
+  kind: 'cancel' | 'commit' | 'generic' | 'shortcut' | 'pointer-gesture'
   disabled?: boolean
 }>()
 
@@ -22,9 +22,15 @@ const emit = defineEmits<{
 }>()
 
 const triggers = computed(() => props.modelValue.map(toProjection))
-const availableEvents = computed(() => props.kind === 'shortcut'
-  ? COMPONENT_SFC_INTERACTION_EVENT_DEFINITIONS.filter(event => event.name === 'keydown' || event.name === 'keyup')
-  : COMPONENT_SFC_INTERACTION_EVENT_DEFINITIONS)
+const availableEvents = computed(() => {
+  if (props.kind === 'shortcut') {
+    return COMPONENT_SFC_INTERACTION_EVENT_DEFINITIONS.filter(event => event.name === 'keydown' || event.name === 'keyup')
+  }
+  if (props.kind === 'pointer-gesture') {
+    return COMPONENT_SFC_INTERACTION_EVENT_DEFINITIONS.filter(event => event.name === 'pointerdown')
+  }
+  return COMPONENT_SFC_INTERACTION_EVENT_DEFINITIONS
+})
 
 function updateTrigger(index: number, value: ComponentSFCInteractionTriggerProjection): void {
   const next = triggers.value.map(cloneProjection)
@@ -34,6 +40,11 @@ function updateTrigger(index: number, value: ComponentSFCInteractionTriggerProje
 
 function addTrigger(): void {
   const next = triggers.value.map(cloneProjection)
+  if (props.kind === 'pointer-gesture') {
+    next.push({ ...createProjection('pointerdown'), button: 0, modifiers: { alt: true } })
+    publish(next)
+    return
+  }
   next.push(props.kind === 'cancel'
     ? createProjection('focusout')
     : props.kind === 'generic'
@@ -147,7 +158,9 @@ function cloneProjection(trigger: ComponentSFCInteractionTriggerProjection): Com
     >
       {{ kind === 'shortcut'
         ? $t('diagnostics.snapshot.shortcut.empty')
-        : $t('uiText.triggersNotSetTheModeCanOnlyBeCompletedViaASemanticE8deef814') }}
+        : kind === 'pointer-gesture'
+          ? $t('timelineEditor.markers.noTrigger')
+          : $t('uiText.triggersNotSetTheModeCanOnlyBeCompletedViaASemanticE8deef814') }}
     </div>
 
     <ComponentSFCInteractionBindingEditor
@@ -156,6 +169,7 @@ function cloneProjection(trigger: ComponentSFCInteractionTriggerProjection): Com
       :trigger="trigger"
       :events="availableEvents"
       :recording-mode="kind === 'shortcut' ? 'portable-shortcut' : 'default'"
+      :hide-event-flags="kind === 'pointer-gesture'"
       :disabled="disabled"
       @update:trigger="updateTrigger(index, $event)"
     >

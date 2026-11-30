@@ -190,7 +190,7 @@ function removeSelected(): void {
           {{ selectedNode.id }}
         </div>
       </div>
-      <Button variant="ghost" size="icon" class="-mr-1 size-7" title="Закрыть настройки" @click="emit('close')">
+      <Button variant="ghost" size="icon" class="-mr-1 size-7" data-tooltip="Закрыть настройки" aria-label="Закрыть настройки" @click="emit('close')">
         <X class="size-3.5" />
       </Button>
     </header>

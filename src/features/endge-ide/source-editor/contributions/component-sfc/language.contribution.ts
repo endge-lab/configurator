@@ -14,6 +14,8 @@ import {
   parseComponentSFC,
   resolveComponentSFCExpressionCompletions,
   resolveComponentSFCTagAttributeContracts,
+  TIMELINE_CHART_EVENT,
+  TIMELINE_NATIVE_EVENT_DEFINITIONS,
   validateComponentSFCAttributeValues,
 } from '@endge/core'
 import ts from 'typescript'
@@ -67,15 +69,21 @@ const TIMELINE_COMPLETIONS: Record<string, SFCEditableCompletionSpec[]> = {
   TimelineChart: [
     { label: ':data', detail: 'Timeline data from an SFC input', insertText: `:data="\${1:props.data}"` },
     { label: ':columns', detail: 'Timeline group columns', insertText: `:columns="\${1:props.columns}"` },
+    { label: ':grouping', detail: 'Timeline row tree by parentId or by field / $group expression', insertText: `:grouping="{ mode: 'levels', levels: [{ field: '\${1:terminal}' }] }"` },
     { label: ':options', detail: 'Timeline options', insertText: `:options="\${1:props.options}"` },
     { label: 'preset', detail: 'Timeline preset available in the workspace or runtime scope', insertText: `preset="\${1:name}"` },
     { label: ':settings', detail: 'Timeline preset parameters', insertText: `:settings="\${1:props.settings}"` },
     { label: ':height', detail: 'Timeline height in pixels', insertText: `:height="\${1:320}"` },
-    { label: '@taskSelected', detail: 'TimelineTaskSelectedEvent', insertText: `@taskSelected="\${1:emit(&apos;taskSelected&apos;, event())}"` },
+    ...[TIMELINE_CHART_EVENT, ...TIMELINE_NATIVE_EVENT_DEFINITIONS].map(event => ({
+      label: `@${event.name}`,
+      detail: event.payloadType,
+      insertText: `@${event.name}="\${1:emit(&apos;${event.name}&apos;, event())}"`,
+    })),
   ],
   TimelineTaskRecipe: [
     { label: 'id', detail: 'Recipe ID, unique within its chart', insertText: `id="\${1:task-recipe}"` },
     { label: 'name', detail: 'Name displayed in Timeline settings', insertText: `name="\${1:Task}"` },
+    { label: 'target', detail: 'Recipe target: task, summary, or background', insertText: `target="\${1|task,summary,background|}"` },
     { label: 'kind', detail: 'Kind of task to match', insertText: `kind="\${1:work}"` },
     { label: ':when', detail: 'Match condition with $task, $group and props', insertText: `:when="\${1:props.enabled}"` },
     { label: ':recipe', detail: 'JSON layout of the task bar', insertText: `:recipe='{"layout":{"id":"body","type":"rect","fill":"#478acf"}}'` },
@@ -88,7 +96,7 @@ const TIMELINE_COMPLETIONS: Record<string, SFCEditableCompletionSpec[]> = {
   ],
 }
 const TIMELINE_TAG_COMPLETIONS: SFCEditableCompletionSpec[] = [
-  { label: 'TimelineTaskRecipe', detail: 'Local task recipe inside TimelineChart', insertText: `<TimelineTaskRecipe id="\${1:task-recipe}" name="\${2:Task}" kind="\${3:work}" :recipe='{"layout":{"id":"body","type":"rect","fill":"#478acf"}}' />` },
+  { label: 'TimelineTaskRecipe', detail: 'Local task recipe inside TimelineChart', insertText: `<TimelineTaskRecipe id="\${1:task-recipe}" name="\${2:Task}" target="\${3|task,summary,background|}" :recipe='{"layout":{"id":"body","type":"rect","fill":"#478acf"}}' />` },
   { label: 'TimelineChart', detail: 'Render a standalone chart', insertText: `<TimelineChart :data="\${1:props.data}" />` },
   { label: 'TimelineGroup', detail: 'Link the time axis of multiple charts', insertText: `<TimelineGroup sync="time" splitter>\n  \${1}\n</TimelineGroup>` },
 ]

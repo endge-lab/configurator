@@ -138,7 +138,7 @@ watch(
               v-for="c in chipsVisible"
               :key="c.value"
               class="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs max-w-[140px]"
-              :title="t('common.delete')"
+              :data-tooltip="t('common.delete')"
             >
               <span class="truncate">{{ c.label }}</span>
               <span

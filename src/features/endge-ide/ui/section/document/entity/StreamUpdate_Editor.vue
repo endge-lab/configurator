@@ -154,6 +154,7 @@ async function save(): Promise<void> {
         v-else-if="activeTab === 'source'"
         ref="sourceEditorRef"
         :model-value="editor.source"
+        v-bind="sourceKind === 'update' ? { ownerIdentity: editor.identity } : {}"
         @update:model-value="updateSource"
       />
       <pre v-else-if="activeTab === 'artifact'" class="h-full overflow-auto bg-muted/30 p-4 text-xs">{{ artifactJson }}</pre>

@@ -1,162 +1,230 @@
 <script setup lang="ts">
-import type { TimelineRecipeContent, TimelineRecipeStyle, TimelineRecipeTextStyle } from '@endge/core'
-import { timelineRecipeTaskPath } from '@endge/core'
-import { AlignCenter, AlignLeft, AlignRight, Bold, Ellipsis, Italic, Scissors } from 'lucide-vue-next'
-import { computed } from 'vue'
+import type { TimelineRecipeContent, TimelineRecipeStyleField, TimelineRecipeTextStyle } from '@endge/core'
+import type { TimelineVisualFields } from './timeline-visual-field'
+import { escapeTimelineRecipeText, formatTimelineRecipeTextExpression, timelineRecipeTaskPath } from '@endge/core'
+import { AlignCenter, AlignLeft, AlignRight, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, AlignVerticalJustifyStart, Bold, CaseSensitive, CircleHelp, Ellipsis, Italic, Scissors, SquarePen, TextSelect } from 'lucide-vue-next'
+import { PopoverRoot, PopoverTrigger } from 'reka-ui'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Input } from '@/components/ui/input'
-import { TooltipProvider } from '@/components/ui/tooltip'
-import { colorInputValue } from './timeline-recipe-appearance'
-import TimelineBindingInput from './TimelineBindingInput.vue'
-import TimelineRecipeStyleEditor from './TimelineRecipeStyleEditor.vue'
+import ComponentSFCExpressionInput from './ComponentSFCExpressionInput.vue'
+import { colorInputValue, DEFAULT_TIMELINE_FONT_FAMILY } from './timeline-recipe-appearance'
+import TimelineColorField from './TimelineColorField.vue'
+import TimelineNumberField from './TimelineNumberField.vue'
+import TimelineRecipeBooleanControl from './TimelineRecipeBooleanControl.vue'
+import TimelineRecipePopover from './TimelineRecipePopover.vue'
 import TimelineRecipeToolButton from './TimelineRecipeToolButton.vue'
+import TimelineSegmented from './TimelineSegmented.vue'
+import TimelineSelectField from './TimelineSelectField.vue'
 
-const props = defineProps<{ content: TimelineRecipeContent, bindings: Readonly<Record<string, unknown>>, appearance?: TimelineRecipeStyle }>()
-const emit = defineEmits<{ update: [patch: Partial<TimelineRecipeContent>], appearance: [style?: TimelineRecipeStyle] }>()
+const props = defineProps<{
+  content: TimelineRecipeContent
+  bindings: Readonly<Record<string, unknown>>
+  fields?: TimelineVisualFields<TimelineRecipeStyleField>
+  formattingOnly?: boolean
+  cell?: boolean
+  tooltip?: boolean
+}>()
+const emit = defineEmits<{ update: [patch: Partial<TimelineRecipeContent>] }>()
 const { t } = useI18n()
 const style = computed(() => props.content.textStyle ?? {})
-const sources = ['sans-serif', 'serif', 'monospace', 'system-ui']
-const expression = computed(() => props.content.expression ?? (props.content.field ? timelineRecipeTaskPath(props.content.field) : undefined))
+const families = ['sans-serif', 'serif', 'monospace', 'system-ui']
+const text = computed(() => {
+  const { expression, field, template, value } = props.content
+  if (template) {
+    return value
+  }
+  if (expression) {
+    return formatTimelineRecipeTextExpression(expression, value)
+  }
+  if (field) {
+    const path = timelineRecipeTaskPath(field)
+    return formatTimelineRecipeTextExpression(props.cell ? path.replace(/^\$task/, '$group') : path, value)
+  }
+  return escapeTimelineRecipeText(value)
+})
+const draft = ref(text.value)
+watch(text, value => draft.value = value)
 const alignments = computed(() => [
   { value: 'left', icon: AlignLeft, label: t('timelineEditor.recipes.left') },
   { value: 'center', icon: AlignCenter, label: t('timelineEditor.recipes.center') },
   { value: 'right', icon: AlignRight, label: t('timelineEditor.recipes.right') },
 ] as const)
-const styles = computed(() => [
-  { key: 'bold', icon: Bold, label: t('timelineEditor.recipes.bold'), active: style.value.bold ?? false },
-  { key: 'italic', icon: Italic, label: t('timelineEditor.recipes.italic'), active: style.value.italic ?? false },
-  { key: 'ellipsis', icon: Ellipsis, label: t('timelineEditor.recipes.ellipsis'), active: style.value.ellipsis ?? true },
-  { key: 'clip', icon: Scissors, label: t('timelineEditor.recipes.clip'), active: style.value.clip ?? true },
+const alignmentIcon = computed(() => alignments.value.find(item => item.value === props.content.align)?.icon ?? AlignCenter)
+const formats = computed(() => [
+  { value: 'text', label: t('timelineEditor.tooltips.text') },
+  { value: 'markdown', label: t('timelineEditor.tooltips.markdown') },
+] as const)
+const familyOptions = computed(() => [...new Set([...(style.value.family ? [style.value.family] : []), ...families])].map(family => ({ value: family, label: family })))
+const verticalOptions = computed(() => [
+  { value: 'top', icon: AlignVerticalJustifyStart, label: t('timelineEditor.recipes.alignTop') },
+  { value: 'middle', icon: AlignVerticalJustifyCenter, label: t('timelineEditor.recipes.alignMiddle') },
+  { value: 'bottom', icon: AlignVerticalJustifyEnd, label: t('timelineEditor.recipes.alignBottom') },
 ] as const)
 const advanced = computed(() => [
-  { key: 'lineHeight', label: t('timelineEditor.recipes.lineHeight'), min: 1 },
-  { key: 'paddingX', label: t('timelineEditor.recipes.textPadding'), min: 0 },
-  { key: 'minWidth', label: t('timelineEditor.recipes.textMinWidth'), min: 0 },
-  { key: 'minHeight', label: t('timelineEditor.recipes.textMinHeight'), min: 0 },
+  { key: 'lineHeight', label: t('timelineEditor.recipes.lineHeight'), min: 1, fallback: undefined, hint: undefined },
+  { key: 'paddingX', label: t('timelineEditor.recipes.textPadding'), min: 0, fallback: 3, hint: undefined },
+  { key: 'minWidth', label: t('timelineEditor.recipes.textMinWidth'), min: 0, fallback: 12, hint: t('timelineEditor.recipes.textMinWidthHint') },
+  { key: 'minHeight', label: t('timelineEditor.recipes.textMinHeight'), min: 0, fallback: undefined, hint: t('timelineEditor.recipes.textMinHeightHint') },
 ] as const)
-
-function changeText(value: string, binding: boolean) {
-  if (binding) {
-    emit('update', { expression: value.trim() || '""', field: undefined })
+const emphasisOptions = computed(() => [
+  { key: 'bold', icon: Bold, label: t('timelineEditor.recipes.bold') },
+  { key: 'italic', icon: Italic, label: t('timelineEditor.recipes.italic') },
+] as const)
+const overflowOptions = computed(() => [
+  { key: 'ellipsis', icon: Ellipsis, label: t('timelineEditor.recipes.ellipsis') },
+  { key: 'clip', icon: Scissors, label: t('timelineEditor.recipes.clip') },
+] as const)
+function overflowBinding(key: typeof overflowOptions.value[number]['key']) {
+  if (props.tooltip || props.content.format === 'markdown' || (props.cell && key === 'clip')) {
+    return undefined
   }
-  else {
-    emit('update', { value })
-  }
+  return props.fields?.(key)
 }
 
-function toggleExpression() {
-  emit('update', { field: undefined, expression: expression.value === undefined ? JSON.stringify(props.content.value) : undefined })
+function commitText() {
+  if (draft.value !== text.value) {
+    emit('update', { value: draft.value, template: true, expression: undefined, field: undefined })
+  }
 }
 
 function patchStyle<K extends keyof TimelineRecipeTextStyle>(key: K, value: TimelineRecipeTextStyle[K]) {
   emit('update', { textStyle: { ...style.value, [key]: value } })
 }
-
-function read(event: Event): string {
-  return (event.target as HTMLInputElement | HTMLSelectElement).value
-}
-
-function changeNumber(key: 'size' | 'lineHeight' | 'paddingX' | 'minWidth' | 'minHeight', event: Event, min: number) {
-  const raw = read(event)
-  const value = Number(raw)
-  if (!raw || Number.isFinite(value)) {
-    patchStyle(key, raw ? Math.max(min, value) : undefined)
-  }
-}
 </script>
 
 <template>
-  <div class="grid min-w-0 gap-2">
-    <TimelineBindingInput
-      :value="expression ?? content.value" :binding="expression !== undefined" :bindings="bindings"
-      :label="$t('timelineEditor.recipes.text')" scope="timeline-recipe" expression-example="$task.title"
-      @change="changeText" @toggle="toggleExpression"
+  <div class="flex min-w-0 flex-wrap items-center gap-0.5" role="group" :aria-label="$t('timelineEditor.recipes.textFormatting')">
+    <PopoverRoot v-if="!formattingOnly">
+      <PopoverTrigger as-child>
+        <TimelineRecipeToolButton :label="$t('timelineEditor.recipes.editText')">
+          <SquarePen class="size-4" aria-hidden="true" />
+        </TimelineRecipeToolButton>
+      </PopoverTrigger>
+      <TimelineRecipePopover class="w-80" :aria-label="$t('timelineEditor.recipes.editText')">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold">{{ $t('timelineEditor.recipes.text') }}</span>
+          <TimelineSegmented
+            :label="$t('timelineEditor.recipes.textFormat')" :options="formats"
+            :model-value="content.format ?? 'text'" @update:model-value="emit('update', { format: $event })"
+          />
+        </div>
+        <ComponentSFCExpressionInput
+          v-model="draft" template-text :multiline="content.format === 'markdown'"
+          scope="timeline-recipe" :bindings="bindings" :aria-label="$t('timelineEditor.recipes.text')"
+          :placeholder="cell ? '$value' : '$task.title'"
+          :input-class="content.format === 'markdown' ? 'min-h-20 font-mono' : 'h-9 w-full'"
+          @commit="commitText"
+        />
+      </TimelineRecipePopover>
+    </PopoverRoot>
+
+    <PopoverRoot>
+      <PopoverTrigger as-child>
+        <TimelineRecipeToolButton :label="$t('timelineEditor.recipes.fontFamily')">
+          <CaseSensitive class="size-4" aria-hidden="true" />
+        </TimelineRecipeToolButton>
+      </PopoverTrigger>
+      <TimelineRecipePopover class="w-64" :aria-label="$t('timelineEditor.recipes.fontFamily')">
+        <span class="text-xs font-semibold">{{ $t('timelineEditor.recipes.fontFamily') }}</span>
+        <div class="grid min-w-0 grid-cols-[minmax(0,1fr)_4.5rem] gap-1.5">
+          <TimelineSelectField
+            open-above class="w-full @md/settings:w-full" :model-value="style.family" :options="familyOptions"
+            :empty-label="DEFAULT_TIMELINE_FONT_FAMILY" :label="$t('timelineEditor.recipes.fontFamily')"
+            @update:model-value="patchStyle('family', $event || undefined)"
+          />
+          <TimelineNumberField class="@md/settings:w-full" :binding="fields?.('fontSize')" :model-value="style.size ?? 11" :label="$t('timelineEditor.recipes.fontSize')" min="1" unit="px" @commit="patchStyle('size', $event === null ? undefined : Math.max(1, $event))" />
+        </div>
+      </TimelineRecipePopover>
+    </PopoverRoot>
+
+    <TimelineColorField
+      :binding="fields?.('textColor')"
+      compact :label="$t('timelineEditor.recipes.textColor')" :model-value="colorInputValue(style.color ?? '#ffffff', '#ffffff')"
+      :swatch="style.color" class="mx-0.5 size-7 shrink-0 [&_label]:size-5" @change="patchStyle('color', $event)"
     />
-    <TooltipProvider :delay-duration="0">
-      <div class="flex min-w-0 flex-wrap items-center gap-1.5">
-        <div class="inline-flex items-center gap-0.5">
-          <select class="h-8 w-28 rounded-md border bg-background px-1.5 text-xs" :aria-label="$t('timelineEditor.recipes.fontFamily')" :value="style.family ?? 'sans-serif'" @change="patchStyle('family', read($event))">
-            <option v-if="style.family && !sources.includes(style.family)" :value="style.family">
-              {{ style.family }}
-            </option>
-            <option v-for="family in sources" :key="family" :value="family">
-              {{ family }}
-            </option>
-          </select>
-          <TimelineRecipeStyleEditor field="fontFamily" :label="$t('timelineEditor.recipes.fontFamily')" :base="style.family ?? 'sans-serif'" :bindings="bindings" :appearance="appearance" @update="emit('appearance', $event)" />
+    <TimelineRecipeBooleanControl
+      v-for="item in emphasisOptions" :key="item.key" v-slot="{ checked, activate, expanded }"
+      :label="item.label" :value="Boolean(style[item.key])" :binding="fields?.(item.key)"
+      @change="patchStyle(item.key, $event)"
+    >
+      <TimelineRecipeToolButton :label="item.label" :aria-pressed="checked" :aria-expanded="expanded" @click="activate">
+        <component :is="item.icon" class="size-4" aria-hidden="true" />
+      </TimelineRecipeToolButton>
+    </TimelineRecipeBooleanControl>
+
+    <PopoverRoot>
+      <PopoverTrigger as-child>
+        <TimelineRecipeToolButton :label="$t('timelineEditor.recipes.align')">
+          <component :is="alignmentIcon" class="size-4" aria-hidden="true" />
+        </TimelineRecipeToolButton>
+      </PopoverTrigger>
+      <TimelineRecipePopover :aria-label="$t('timelineEditor.recipes.align')">
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-xs">{{ $t('timelineEditor.recipes.align') }}</span>
+          <TimelineSegmented
+            icon-only :model-value="content.align" :options="alignments" :label="$t('timelineEditor.recipes.align')"
+            @update:model-value="emit('update', { align: $event })"
+          />
         </div>
-        <div class="inline-flex items-center gap-0.5">
-          <Input type="number" min="1" class="h-8 w-16 px-1.5 text-xs" :aria-label="$t('timelineEditor.recipes.fontSize')" :model-value="style.size ?? 11" @change="changeNumber('size', $event, 1)" />
-          <TimelineRecipeStyleEditor field="fontSize" :label="$t('timelineEditor.recipes.fontSize')" :base="style.size ?? 11" :bindings="bindings" :appearance="appearance" @update="emit('appearance', $event)" />
+        <div class="flex items-center justify-between gap-3 border-t border-border/70 pt-2">
+          <span class="text-xs">{{ $t('timelineEditor.recipes.verticalAlign') }}</span>
+          <TimelineSegmented
+            icon-only :model-value="style.vertical ?? 'middle'" :options="verticalOptions" :label="$t('timelineEditor.recipes.verticalAlign')"
+            @update:model-value="patchStyle('vertical', $event)"
+          />
         </div>
-        <div class="inline-flex items-center gap-0.5">
-          <Input type="color" class="h-8 w-8 px-1 py-1" :aria-label="$t('timelineEditor.recipes.textColor')" :model-value="colorInputValue(style.color ?? '#ffffff', '#ffffff')" @change="patchStyle('color', read($event))" />
-          <TimelineRecipeStyleEditor field="textColor" color :label="$t('timelineEditor.recipes.textColor')" :base="style.color ?? '#ffffff'" :bindings="bindings" :appearance="appearance" @update="emit('appearance', $event)" />
-        </div>
-        <div class="text-tools" role="group" :aria-label="$t('timelineEditor.recipes.textFormatting')">
-          <TimelineRecipeToolButton v-for="item in styles.slice(0, 2)" :key="item.key" :label="item.label" :aria-pressed="item.active" @click="patchStyle(item.key, !item.active)">
-            <component :is="item.icon" class="size-4" />
+      </TimelineRecipePopover>
+    </PopoverRoot>
+
+    <PopoverRoot>
+      <PopoverTrigger as-child>
+        <TimelineRecipeToolButton :label="$t('timelineEditor.recipes.textOverflow')">
+          <TextSelect class="size-4" aria-hidden="true" />
+        </TimelineRecipeToolButton>
+      </PopoverTrigger>
+      <TimelineRecipePopover side="top" :side-flip="false" class="gap-0.5 p-1" :aria-label="$t('timelineEditor.recipes.textOverflow')">
+        <TimelineRecipeBooleanControl
+          v-for="item in overflowOptions" :key="item.key" v-slot="{ checked, activate, expanded }"
+          :label="item.label" :value="style[item.key] ?? true" :binding="overflowBinding(item.key)"
+          @change="patchStyle(item.key, $event)"
+        >
+          <TimelineRecipeToolButton
+            :label="item.label" role="switch" :aria-checked="checked" :aria-expanded="expanded"
+            class="grid size-8 place-items-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-checked:bg-primary aria-checked:text-primary-foreground aria-checked:hover:bg-primary aria-checked:hover:text-primary-foreground"
+            @click="activate"
+          >
+            <component :is="item.icon" class="size-4" aria-hidden="true" />
           </TimelineRecipeToolButton>
-        </div>
-        <div class="text-tools" role="group" :aria-label="$t('timelineEditor.recipes.align')">
-          <TimelineRecipeToolButton v-for="item in alignments" :key="item.value" :label="item.label" :aria-pressed="content.align === item.value" @click="emit('update', { align: item.value })">
-            <component :is="item.icon" class="size-4" />
-          </TimelineRecipeToolButton>
-        </div>
-        <div class="text-tools" role="group" :aria-label="$t('timelineEditor.recipes.textOverflow')">
-          <TimelineRecipeToolButton v-for="item in styles.slice(2)" :key="item.key" :label="item.label" :aria-pressed="item.active" @click="patchStyle(item.key, !item.active)">
-            <component :is="item.icon" class="size-4" />
-          </TimelineRecipeToolButton>
-        </div>
-        <TimelineRecipeStyleEditor :appearance="appearance" :bindings="bindings" @update="emit('appearance', $event)" />
-      </div>
-    </TooltipProvider>
-    <details class="text-xs">
-      <summary class="cursor-pointer text-muted-foreground">
-        {{ $t('timelineEditor.recipes.moreTextOptions') }}
-      </summary>
-      <div class="mt-2 grid min-w-0 gap-2 sm:grid-cols-3">
-        <label v-if="expression !== undefined" class="col-span-full grid min-w-0 gap-1">
-          {{ $t('timelineEditor.recipes.fallbackText') }}
-          <Input class="h-8" :model-value="content.value" @change="emit('update', { value: read($event) })" />
-        </label>
-        <label class="grid min-w-0 gap-1">
-          {{ $t('timelineEditor.recipes.verticalAlign') }}
-          <select class="h-8 min-w-0 rounded-md border bg-background px-2" :value="style.vertical ?? 'middle'" @change="patchStyle('vertical', read($event) as TimelineRecipeTextStyle['vertical'])">
-            <option value="top">{{ $t('timelineEditor.recipes.alignTop') }}</option>
-            <option value="middle">{{ $t('timelineEditor.recipes.alignMiddle') }}</option>
-            <option value="bottom">{{ $t('timelineEditor.recipes.alignBottom') }}</option>
-          </select>
-        </label>
-        <div v-for="item in advanced" :key="item.key" class="grid min-w-0 grid-cols-[1fr_auto] items-end gap-1">
-          <label class="grid min-w-0 gap-1">
+        </TimelineRecipeBooleanControl>
+      </TimelineRecipePopover>
+    </PopoverRoot>
+
+    <PopoverRoot>
+      <PopoverTrigger as-child>
+        <TimelineRecipeToolButton :label="$t('timelineEditor.recipes.moreTextOptions')">
+          <Ellipsis class="size-4" aria-hidden="true" />
+        </TimelineRecipeToolButton>
+      </PopoverTrigger>
+      <TimelineRecipePopover class="w-72" :aria-label="$t('timelineEditor.recipes.moreTextOptions')">
+        <div
+          v-for="item in advanced" :key="item.key"
+          class="grid min-w-0 grid-cols-[minmax(0,1fr)_1.25rem] items-center gap-1.5"
+        >
+          <label class="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
             {{ item.label }}
-            <Input type="number" class="h-8" :min="item.min" :model-value="style[item.key] ?? (item.key === 'paddingX' ? 3 : item.key === 'minWidth' ? 12 : '')" @change="changeNumber(item.key, $event, item.min)" />
+            <TimelineNumberField
+              class="w-[4.5rem] shrink-0" :binding="fields?.(item.key)" :model-value="style[item.key] ?? item.fallback" :label="item.label" :min="item.min" unit="px"
+              @commit="patchStyle(item.key, $event === null ? undefined : Math.max(item.min, $event))"
+            />
           </label>
-          <TimelineRecipeStyleEditor v-if="item.key !== 'lineHeight'" :field="item.key" :label="item.label" :base="style[item.key] ?? (item.key === 'paddingX' ? 3 : item.key === 'minWidth' ? 12 : 0)" :bindings="bindings" :appearance="appearance" @update="emit('appearance', $event)" />
+          <TimelineRecipeToolButton
+            v-if="item.hint" :label="item.hint"
+            class="grid size-5 place-items-center rounded text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <CircleHelp class="size-3.5" aria-hidden="true" />
+          </TimelineRecipeToolButton>
         </div>
-      </div>
-    </details>
+      </TimelineRecipePopover>
+    </PopoverRoot>
   </div>
 </template>
-
-<style scoped>
-.text-tools {
-  display: flex;
-  gap: 1px;
-  padding: 2px;
-  border-radius: .375rem;
-  border: 1px solid var(--border);
-}
-.text-tools :deep(button) {
-  display: grid;
-  width: 24px;
-  height: 24px;
-  place-items: center;
-  border-radius: .25rem;
-}
-.text-tools :deep(button:hover),
-.text-tools :deep(button[aria-pressed='true']) {
-  background: var(--accent);
-}
-</style>

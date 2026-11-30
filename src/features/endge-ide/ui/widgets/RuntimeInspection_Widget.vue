@@ -66,13 +66,13 @@ async function control(operation: RuntimeControlOperation): Promise<void> {
         </Button>
       </div>
       <div class="flex items-center">
-        <Button variant="ghost" size="icon" class="size-7" :aria-label="t('uiText.resume3f75368a')" :title="t('uiText.resume3f75368a')" :disabled="disabled || !['paused', 'inactive'].includes(state)" @click="control('resume')">
+        <Button variant="ghost" size="icon" class="size-7" :aria-label="t('uiText.resume3f75368a')" :data-tooltip="t('uiText.resume3f75368a')" :disabled="disabled || !['paused', 'inactive'].includes(state)" @click="control('resume')">
           <Play class="size-3.5" />
         </Button>
-        <Button variant="ghost" size="icon" class="size-7" :aria-label="t('uiText.pause57e32ddd')" :title="t('uiText.pause57e32ddd')" :disabled="disabled || state !== 'active'" @click="control('pause')">
+        <Button variant="ghost" size="icon" class="size-7" :aria-label="t('uiText.pause57e32ddd')" :data-tooltip="t('uiText.pause57e32ddd')" :disabled="disabled || state !== 'active'" @click="control('pause')">
           <Pause class="size-3.5" />
         </Button>
-        <Button variant="ghost" size="icon" class="size-7" :aria-label="t('uiText.stopd4f447c1')" :title="t('uiText.stopd4f447c1')" :disabled="disabled || !['active', 'paused', 'error'].includes(state)" @click="control('stop')">
+        <Button variant="ghost" size="icon" class="size-7" :aria-label="t('uiText.stopd4f447c1')" :data-tooltip="t('uiText.stopd4f447c1')" :disabled="disabled || !['active', 'paused', 'error'].includes(state)" @click="control('stop')">
           <Square class="size-3.5" />
         </Button>
       </div>

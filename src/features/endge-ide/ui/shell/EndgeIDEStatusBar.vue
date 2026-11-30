@@ -134,7 +134,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <TooltipProvider :delay-duration="200">
+    <TooltipProvider>
       <div class="flex shrink-0 items-center gap-1">
         <Tooltip v-if="!readOnly">
           <TooltipTrigger as-child>

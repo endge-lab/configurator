@@ -111,7 +111,7 @@ function openContextMenu(event: MouseEvent): void {
           :class="iconColorClass"
         />
       </span>
-      <span class="flex min-w-0 flex-1 flex-col" :title="node.subtitle ?? displayTitle">
+      <span class="flex min-w-0 flex-1 flex-col" :data-tooltip="node.subtitle ?? displayTitle">
         <span class="truncate font-medium text-foreground">{{ displayTitle }}</span>
         <span v-if="node.subtitle" class="truncate text-[10px] leading-3 text-muted-foreground/75">
           {{ node.subtitle }}

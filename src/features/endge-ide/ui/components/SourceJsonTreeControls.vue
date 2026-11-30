@@ -43,7 +43,7 @@ async function copyAll(): Promise<void> {
 
 <template>
   <div class="source-json-tree-controls">
-    <TooltipProvider :delay-duration="200">
+    <TooltipProvider>
       <Tooltip>
         <TooltipTrigger as-child>
           <Button

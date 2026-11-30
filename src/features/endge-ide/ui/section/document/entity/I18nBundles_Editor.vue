@@ -82,6 +82,8 @@ const currentLocale = ref<string>(Endge.workspace.defaultLocale)
 
 const activePanel = useSmartTabSelection('editor.active-tab', 'source', ['general', 'source'] as const)
 const sourceEditorRef = ref<ScriptEditorHandle | null>(null)
+const dependencyCursor = ref<number | null>(null)
+const dependenciesVisible = ref(false)
 
 // Режим редактирования: json — ручной JSON, table — иерархическая таблица ключ-значение
 const editMode = useSmartTabSelection('i18n.edit-mode', 'table', ['json', 'table'] as const)
@@ -349,8 +351,15 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 
 <template>
   <SourceDocumentEditorShell
-    :document-id="editor?.id"
-    :identity="editor?.identity"
+    v-if="editor"
+    :document-id="editor.id"
+    :identity="editor.identity"
+    :display-name="editor.displayName"
+    document-type="i18n-bundles"
+    :dependency-source="editor.sourceText"
+    :dependency-active="activeModel"
+    :dependency-cursor="activePanel === 'source' ? dependencyCursor : null"
+    @dependencies-visible-change="dependenciesVisible = $event"
   >
     <template #center>
       <TooltipProvider>
@@ -438,9 +447,11 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
         v-model="editor!.sourceText"
         view-state-key="i18n.source"
         language="json"
+        :track-cursor="dependenciesVisible"
         class="min-h-0 flex-1"
         min-height="100%"
         @blur="applySourceTextToLocales"
+        @cursor-offset="dependencyCursor = $event"
       />
     </div>
 

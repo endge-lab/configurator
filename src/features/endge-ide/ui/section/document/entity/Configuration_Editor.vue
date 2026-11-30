@@ -447,7 +447,7 @@ async function save(): Promise<void> {
                     class="size-9"
                     :class="{ 'border border-primary/40 text-primary': value.type.kind === 'array' }"
                     :aria-label="$t('configurationEditor.array')"
-                    :title="$t('configurationEditor.array')"
+                    :data-tooltip="$t('configurationEditor.array')"
                     :aria-pressed="value.type.kind === 'array'"
                     @click="requestArrayToggle(value)"
                   >
@@ -479,7 +479,7 @@ async function save(): Promise<void> {
                 <div class="flex justify-end gap-1">
                   <Dialog v-if="editableEnum(value) || (value.type.kind === 'reference' && value.type.identity === 'Number')">
                     <DialogTrigger as-child>
-                      <Button size="icon" variant="ghost" class="text-muted-foreground" :aria-label="fieldSettingsLabel(value)" :title="fieldSettingsLabel(value)">
+                      <Button size="icon" variant="ghost" class="text-muted-foreground" :aria-label="fieldSettingsLabel(value)" :data-tooltip="fieldSettingsLabel(value)">
                         <Settings2 class="size-4" />
                       </Button>
                     </DialogTrigger>
@@ -544,7 +544,7 @@ async function save(): Promise<void> {
                       </div>
                     </DialogContent>
                   </Dialog>
-                  <Button size="icon" variant="ghost" class="text-muted-foreground hover:text-destructive" :aria-label="$t('configurationEditor.removeField', { key: value.key })" :title="$t('configurationEditor.removeField', { key: value.key })" @click="editor.removeValue(value.key)">
+                  <Button size="icon" variant="ghost" class="text-muted-foreground hover:text-destructive" :aria-label="$t('configurationEditor.removeField', { key: value.key })" :data-tooltip="$t('configurationEditor.removeField', { key: value.key })" @click="editor.removeValue(value.key)">
                     <Trash2 class="size-4" />
                   </Button>
                 </div>

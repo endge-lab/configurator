@@ -110,6 +110,7 @@ describe('инициализация Endge IDE через backend', () => {
     expect(mocks.init).toHaveBeenCalledWith({
       backendConfig,
       mode: 'application',
+      backendUserId: 'developer-id',
       userIdentity: 'developer-subject',
       domainProvider: expect.objectContaining({
         id: 'service-backend',

@@ -322,7 +322,7 @@ onBeforeUnmount(stop)
 </script>
 
 <template>
-  <TooltipProvider :delay-duration="250">
+  <TooltipProvider>
     <Tabs
       v-model="activeTab"
       class="flex h-full min-h-0 flex-col bg-background"
@@ -415,7 +415,7 @@ onBeforeUnmount(stop)
                   type="submit"
                   size="icon-sm"
                   :disabled="loading"
-                  title="Создать коммит"
+                  data-tooltip="Создать коммит" aria-label="Создать коммит"
                 >
                   <Loader2 v-if="loading" class="animate-spin" />
                   <Plus v-else />
@@ -471,7 +471,7 @@ onBeforeUnmount(stop)
                   <div class="flex flex-wrap items-center gap-1.5">
                     <p
                       class="truncate text-xs font-medium"
-                      :title="commit.message"
+                      :data-tooltip="commit.message"
                     >
                       {{ commit.message }}
                     </p>
