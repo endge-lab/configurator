@@ -12,6 +12,7 @@ import {
   GitCommitHorizontal,
   History,
   Loader2,
+  Lock,
   Plus,
   RotateCcw,
   Tag,
@@ -42,6 +43,7 @@ import {
 } from '@/components/ui/tooltip'
 import { ConfiguratorVersionsError } from '@/features/configurator-releases/adapters/ConfiguratorReleasesHttp_Adapter'
 import SourceJsonTree from '@/features/endge-ide/ui/components/SourceJsonTree.vue'
+import ReleaseDownload_Dialog from './ReleaseDownload_Dialog.vue'
 
 type VersionTab = 'commits' | 'releases'
 interface RestoreTarget {
@@ -57,6 +59,7 @@ const commitMessageTouched = ref(false)
 const commitDetailsOpen = ref(false)
 const commitDetails = ref<ConfiguratorCommit | null>(null)
 const restoreDialogOpen = ref(false)
+const downloadLinkRelease = ref<ConfiguratorRelease | null>(null)
 const restoreTarget = ref<RestoreTarget | null>(null)
 const restorePlan = ref<ConfiguratorRestorePlan | null>(null)
 const restoreHasPendingRevisions = ref(false)
@@ -648,6 +651,23 @@ onBeforeUnmount(stop)
                       {{ $t('uiText.downloadJson2007ff2d') }}
                     </TooltipContent>
                   </Tooltip>
+                  <Tooltip v-if="canRestore && release.buildMetadata">
+                    <TooltipTrigger as-child>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        class="size-7"
+                        :aria-label="$t('releaseDownload.title')"
+                        @click="downloadLinkRelease = release"
+                      >
+                        <Lock class="size-3.5" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="left">
+                      {{ $t('releaseDownload.title') }}
+                    </TooltipContent>
+                  </Tooltip>
                   <Tooltip v-if="canRestore && !isCurrentRelease(release)">
                     <TooltipTrigger as-child>
                       <Button
@@ -678,6 +698,11 @@ onBeforeUnmount(stop)
         </div>
       </TabsContent>
     </Tabs>
+    <ReleaseDownload_Dialog
+      v-if="downloadLinkRelease"
+      :release="downloadLinkRelease"
+      @close="downloadLinkRelease = null"
+    />
 
     <Dialog v-model:open="commitDetailsOpen">
       <DialogContent class="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
