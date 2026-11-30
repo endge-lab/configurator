@@ -13,16 +13,16 @@ importers:
         version: 7.29.15
       '@endge/computation-sandbox':
         specifier: 1.0.2-dev.10
-        version: 1.0.2-dev.10(@endge/core@2.0.0-dev.76(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))
+        version: 1.0.2-dev.10(@endge/core@2.1.0-dev.79(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))
       '@endge/core':
-        specifier: 2.0.0-dev.76
-        version: 2.0.0-dev.76(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
+        specifier: 2.1.0-dev.79
+        version: 2.1.0-dev.79(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
       '@endge/integration-api':
         specifier: 0.2.1
         version: 0.2.1(vue@3.5.43(typescript@6.0.3))
       '@endge/ui-vue':
-        specifier: 3.0.0-dev.95
-        version: 3.0.0-dev.95(@endge/core@2.0.0-dev.76(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))(@endge/utils@1.0.0-dev.9)(@raphy-js/raph@1.0.1-dev.55)(vue@3.5.43(typescript@6.0.3))
+        specifier: 3.1.0-dev.100
+        version: 3.1.0-dev.100(@endge/core@2.1.0-dev.79(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))(@endge/utils@1.0.0-dev.9)(@raphy-js/raph@1.0.1-dev.55)(vue@3.5.43(typescript@6.0.3))
       '@endge/utils':
         specifier: 1.0.0-dev.9
         version: 1.0.0-dev.9
@@ -495,8 +495,8 @@ packages:
     peerDependencies:
       '@endge/core': '>=1.0.0-dev.4 <2 || >=1.1.0-dev.13 <2 || >=2.0.0-dev.76 <3'
 
-  '@endge/core@2.0.0-dev.76':
-    resolution: {integrity: sha512-eCgbRTPWy8edx9a/8/bvpfiJ6Dtr739XCR1rvhH5vMdgC3aGXXknbpK65PayuUy81OM6jkKc43+H6Xiz0eSVwQ==}
+  '@endge/core@2.1.0-dev.79':
+    resolution: {integrity: sha512-OiJQtfe1RCC/L2Yec/t+SYjMhCsmcUfCLu26iL0N7tpoU5IaYL8XPXDm/UM+kF+oD2v0jidyePz+Mwq/3i2Ruw==}
     peerDependencies:
       '@raphy-js/raph': '>=1.0.0-dev.18 <2 || >=1.0.1-dev.25 <2'
       class-transformer: ^0.5.1
@@ -512,10 +512,10 @@ packages:
       vue:
         optional: true
 
-  '@endge/ui-vue@3.0.0-dev.95':
-    resolution: {integrity: sha512-CAEu0z0zCCCm2Kxp2hxdlhq50+Zlxc5rvYmEC8Efk8BugoFWqfh/aa9LobACkMa1j4vjc40qkkbkdhB3Nco6VQ==}
+  '@endge/ui-vue@3.1.0-dev.100':
+    resolution: {integrity: sha512-xlJjSKHsrLfubJ0PVpnHbyEZE4KeWZcssfz6jWeWg2nSRT7VcEVDyDQzzBA8ccr/nA+3srWhXg0t82SHKkhwAg==}
     peerDependencies:
-      '@endge/core': ^2.0.0-dev.76
+      '@endge/core': ^2.1.0-dev.79
       '@endge/utils': '>=1.0.0-dev <2'
       '@raphy-js/raph': '>=1.0.0-dev.18 <2 || >=1.0.1-dev.25 <2'
       vue: ^3.3.0
@@ -914,8 +914,8 @@ packages:
       '@typedworks/token':
         optional: true
 
-  '@nova-lab/timeline@2.0.0-dev.59':
-    resolution: {integrity: sha512-MsXaGxXR2VOGWK75WA8AQeMRQF+kr471Kx8OogEBWhcpbCSi0Z7RH9PM/OXzH4HkBEwe7iIng+xaPYKZ7aFgHA==}
+  '@nova-lab/timeline@2.2.0-dev.63':
+    resolution: {integrity: sha512-fNI794saUqUcXRAePStbLAr4JXsjVrbRUbXqweLnZOLJGLg8Uo0G5rvacsNRFNnFTandh+wklOglV9QMI/pGMw==}
 
   '@npmcli/agent@3.0.0':
     resolution: {integrity: sha512-S79NdEgDQd/NGCay6TCoVzXSj74skRZIKJcpJjC5lOq34SZzyI6MqtiiWoiVWoVrTcGjNeC4ipbh1VIHlpfF5Q==}
@@ -4605,14 +4605,14 @@ snapshots:
   '@babel/generator@7.29.7':
     dependencies:
       '@babel/parser': 7.29.15
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
       '@jridgewell/gen-mapping': 0.3.13
       '@jridgewell/trace-mapping': 0.3.31
       jsesc: 3.1.0
 
   '@babel/helper-annotate-as-pure@7.29.7':
     dependencies:
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
 
   '@babel/helper-compilation-targets@7.29.7':
     dependencies:
@@ -4640,14 +4640,14 @@ snapshots:
   '@babel/helper-member-expression-to-functions@7.29.7':
     dependencies:
       '@babel/traverse': 7.29.7
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
     transitivePeerDependencies:
       - supports-color
 
   '@babel/helper-module-imports@7.29.7':
     dependencies:
       '@babel/traverse': 7.29.7
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
     transitivePeerDependencies:
       - supports-color
 
@@ -4662,7 +4662,7 @@ snapshots:
 
   '@babel/helper-optimise-call-expression@7.29.7':
     dependencies:
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
 
   '@babel/helper-plugin-utils@7.29.7': {}
 
@@ -4678,7 +4678,7 @@ snapshots:
   '@babel/helper-skip-transparent-expression-wrappers@7.29.7':
     dependencies:
       '@babel/traverse': 7.29.7
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
     transitivePeerDependencies:
       - supports-color
 
@@ -4693,7 +4693,7 @@ snapshots:
   '@babel/helpers@7.29.7':
     dependencies:
       '@babel/template': 7.29.7
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
 
   '@babel/parser@7.29.15':
     dependencies:
@@ -4750,7 +4750,7 @@ snapshots:
     dependencies:
       '@babel/code-frame': 7.29.7
       '@babel/parser': 7.29.15
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
 
   '@babel/traverse@7.29.7':
     dependencies:
@@ -4759,7 +4759,7 @@ snapshots:
       '@babel/helper-globals': 7.29.7
       '@babel/parser': 7.29.15
       '@babel/template': 7.29.7
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
       debug: 4.4.3
     transitivePeerDependencies:
       - supports-color
@@ -4825,18 +4825,18 @@ snapshots:
     optionalDependencies:
       eslint: 10.9.1(jiti@2.7.0)
 
-  '@endge/computation-sandbox@1.0.2-dev.10(@endge/core@2.0.0-dev.76(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))':
+  '@endge/computation-sandbox@1.0.2-dev.10(@endge/core@2.1.0-dev.79(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))':
     dependencies:
-      '@endge/core': 2.0.0-dev.76(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
+      '@endge/core': 2.1.0-dev.79(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
       '@jitl/quickjs-ng-wasmfile-release-sync': 0.32.0
       quickjs-emscripten-core: 0.32.0
       typescript: 6.0.3
 
-  '@endge/core@2.0.0-dev.76(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)':
+  '@endge/core@2.1.0-dev.79(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)':
     dependencies:
       '@babel/generator': 7.29.7
       '@babel/parser': 7.29.15
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
       '@endge/utils': 1.0.0-dev.9
       '@raphy-js/raph': 1.0.1-dev.55
       '@typedworks/federation': 1.0.0-dev.1
@@ -4867,13 +4867,13 @@ snapshots:
     optionalDependencies:
       vue: 3.5.43(typescript@6.0.3)
 
-  '@endge/ui-vue@3.0.0-dev.95(@endge/core@2.0.0-dev.76(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))(@endge/utils@1.0.0-dev.9)(@raphy-js/raph@1.0.1-dev.55)(vue@3.5.43(typescript@6.0.3))':
+  '@endge/ui-vue@3.1.0-dev.100(@endge/core@2.1.0-dev.79(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))(@endge/utils@1.0.0-dev.9)(@raphy-js/raph@1.0.1-dev.55)(vue@3.5.43(typescript@6.0.3))':
     dependencies:
-      '@endge/core': 2.0.0-dev.76(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
+      '@endge/core': 2.1.0-dev.79(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
       '@endge/utils': 1.0.0-dev.9
       '@lucide/vue': 1.46.0(vue@3.5.43(typescript@6.0.3))
       '@nova-lab/core': 1.2.2-dev.274
-      '@nova-lab/timeline': 2.0.0-dev.59
+      '@nova-lab/timeline': 2.2.0-dev.63
       '@raphy-js/raph': 1.0.1-dev.55
       '@tanstack/vue-table': 8.21.3(vue@3.5.43(typescript@6.0.3))
       '@tanstack/vue-virtual': 3.13.29(vue@3.5.43(typescript@6.0.3))
@@ -5257,7 +5257,7 @@ snapshots:
       gl-matrix: 3.4.4
       rbush: 4.0.1
 
-  '@nova-lab/timeline@2.0.0-dev.59':
+  '@nova-lab/timeline@2.2.0-dev.63':
     dependencies:
       '@endge/utils': 1.0.0-dev.9
       '@nova-lab/core': 1.2.2-dev.274
@@ -5879,7 +5879,7 @@ snapshots:
       '@babel/plugin-syntax-jsx': 7.29.7(@babel/core@7.29.7)
       '@babel/template': 7.29.7
       '@babel/traverse': 7.29.7
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
       '@vue/babel-helper-vue-transform-on': 1.5.0
       '@vue/babel-plugin-resolve-type': 1.5.0(@babel/core@7.29.7)
       '@vue/shared': 3.5.43

@@ -157,9 +157,24 @@ const blockIdOpen = ref(false)
 const blockIdDraft = ref('')
 const blockIdError = ref('')
 let openBlockIdAfterMenu = false
-watch([() => selectedRect.value?.id, () => selectedRect.value?.blockId], ([, id]) => {
-  blockIdDraft.value = id ?? ''
+watch(() => selectedRect.value?.id, () => blockIdOpen.value = false)
+watch(blockIdOpen, (open) => {
+  const rect = selectedRect.value
+  if (!open || !rect) {
+    return
+  }
   blockIdError.value = ''
+  if (rect.blockId) {
+    blockIdDraft.value = rect.blockId
+    return
+  }
+  const used = new Set(timelineRecipeRects(layout.value).map(item => item.blockId))
+  let candidate = rect.id
+  let suffix = 2
+  while (used.has(candidate)) {
+    candidate = `${rect.id}-${suffix++}`
+  }
+  blockIdDraft.value = candidate
 })
 const activeCondition = ref(-1)
 const conditionRules = computed(() => selectedRect.value?.appearance?.rules ?? [])
@@ -571,22 +586,7 @@ function saveBlockId(value: string): boolean {
 }
 
 function editBlockId(): void {
-  const rect = selectedRect.value
-  if (!rect) {
-    return
-  }
-  if (!rect.blockId) {
-    const used = new Set(timelineRecipeRects(layout.value).map(item => item.blockId))
-    let candidate = rect.id
-    let suffix = 2
-    while (used.has(candidate)) {
-      candidate = `${rect.id}-${suffix++}`
-    }
-    if (!saveBlockId(candidate)) {
-      return
-    }
-  }
-  openBlockIdAfterMenu = true
+  openBlockIdAfterMenu = Boolean(selectedRect.value)
 }
 
 function restoreBlockIdFocus(event: Event): void {
@@ -1463,13 +1463,26 @@ function previewPrimitive(item: TimelineRecipeRect): string | undefined {
   }
 }
 
-function iconSize(id: string): number {
-  const bounds = displayBounds(id)
-  if (!bounds) {
-    return 0
+function iconStyle(item: TimelineRecipeRect): CSSProperties {
+  const clip = displayBounds(item.id)
+  if (!clip) {
+    return { display: 'none' }
   }
-  const size = Math.max(0, Math.min(elementsById.value.has(id) ? Infinity : 12, bounds.width - 2, bounds.height - 2))
-  return size * stageScale.value * 0.8
+  const element = elementsById.value.has(item.id)
+  const bounds = timeBound.value && element ? geometry.value?.rectangles[item.id] : undefined
+  if (bounds) {
+    const size = Math.max(0, Math.min(bounds.width - 2, bounds.height - 2))
+    const align = item.content?.align
+    const inset = align === 'left' ? 1 : align === 'right' ? bounds.width - size - 1 : (bounds.width - size) / 2
+    return {
+      position: 'absolute',
+      maxWidth: 'none',
+      maxHeight: 'none',
+      ...style({ x: bounds.x - clip.x + inset, y: bounds.y - clip.y + (bounds.height - size) / 2, width: size, height: size }),
+    }
+  }
+  const size = Math.max(0, Math.min(element ? Infinity : 12, clip.width - 2, clip.height - 2)) * stageScale.value * 0.8
+  return { width: `${size}px`, height: `${size}px` }
 }
 
 function previewIcon(item: TimelineRecipeRect): string | undefined {
@@ -1675,31 +1688,8 @@ function previewIcon(item: TimelineRecipeRect): string | undefined {
               </TimelineRecipeElementPosition>
             </template>
           </div>
-          <div v-if="selectedRect && !activeRule && (removableBlock || selectedRect.blockId)" class="recipe-tool-group">
-            <PopoverRoot v-if="selectedRect.blockId && !backdrop" v-model:open="blockIdOpen">
-              <PopoverTrigger as-child>
-                <TimelineRecipeToolButton :label="$t('timelineEditor.recipes.blockId')">
-                  <Hash class="size-4" aria-hidden="true" />
-                </TimelineRecipeToolButton>
-              </PopoverTrigger>
-              <TimelineRecipePopover :aria-label="$t('timelineEditor.recipes.blockId')">
-                <form class="grid gap-2" @submit.prevent="saveBlockId(blockIdDraft)">
-                  <Input v-model="blockIdDraft" class="h-8 font-mono text-sm" :aria-label="$t('timelineEditor.recipes.blockId')" />
-                  <p v-if="blockIdError" role="alert" class="text-xs text-destructive">
-                    {{ blockIdError }}
-                  </p>
-                  <div class="flex justify-end gap-1">
-                    <Button type="button" size="sm" variant="ghost" @click="saveBlockId('')">
-                      {{ $t('timelineEditor.recipes.removeBlockId') }}
-                    </Button>
-                    <Button type="submit" size="sm">
-                      {{ $t('timelineEditor.recipes.saveBlockId') }}
-                    </Button>
-                  </div>
-                </form>
-              </TimelineRecipePopover>
-            </PopoverRoot>
-            <TimelineRecipeToolButton v-if="removableBlock" :label="$t('timelineEditor.recipes.removeBlock')" @click="removeBlock(selectedRect)">
+          <div v-if="selectedRect && removableBlock && !activeRule" class="recipe-tool-group">
+            <TimelineRecipeToolButton :label="$t('timelineEditor.recipes.removeBlock')" @click="removeBlock(selectedRect)">
               <Trash2 class="size-4" />
             </TimelineRecipeToolButton>
           </div>
@@ -1776,9 +1766,9 @@ function previewIcon(item: TimelineRecipeRect): string | undefined {
                         v-else-if="rect.content?.iconSource === 'lucide' && rect.content.iconShapes?.length"
                         :src="previewIcon(rect)" alt="" draggable="false"
                         class="pointer-events-none inline-block max-h-full max-w-full object-contain"
-                        :style="{ width: `${iconSize(rect.id)}px`, height: `${iconSize(rect.id)}px` }"
+                        :style="iconStyle(rect)"
                       >
-                      <Image v-else-if="rect.content?.iconSource === 'asset'" class="pointer-events-none inline-block" :style="{ width: `${iconSize(rect.id)}px`, height: `${iconSize(rect.id)}px` }" aria-hidden="true" />
+                      <Image v-else-if="rect.content?.iconSource === 'asset'" class="pointer-events-none inline-block" :style="iconStyle(rect)" aria-hidden="true" />
                       <img
                         v-else-if="sampleTextImages[rect.id]" :src="sampleTextImages[rect.id]?.source" :style="sampleTextImages[rect.id]?.style"
                         :alt="previewContent(rect)" class="pointer-events-none absolute max-w-none"
@@ -1825,13 +1815,48 @@ function previewIcon(item: TimelineRecipeRect): string | undefined {
             </ContextMenuContent>
           </ContextMenuPortal>
         </ContextMenuRoot>
-        <div v-if="blocksOutsidePreview.length" class="mt-1 flex flex-wrap gap-1">
+        <div v-if="selectedRect && !backdrop" class="mt-2 min-w-0">
+          <PopoverRoot v-model:open="blockIdOpen">
+            <PopoverTrigger as-child>
+              <Button type="button" variant="outline" size="sm" class="h-7 max-w-full gap-1.5 px-2 text-xs">
+                <Hash class="size-3.5 shrink-0" aria-hidden="true" />
+                <template v-if="selectedRect.blockId">
+                  <span class="shrink-0 text-muted-foreground">{{ $t('timelineEditor.recipes.blockId') }}</span>
+                  <code class="min-w-0 truncate" :title="selectedRect.blockId">{{ selectedRect.blockId }}</code>
+                </template>
+                <span v-else>{{ $t('timelineEditor.recipes.addBlockId') }}</span>
+              </Button>
+            </PopoverTrigger>
+            <TimelineRecipePopover :aria-label="$t('timelineEditor.recipes.blockId')">
+              <form class="grid gap-2" @submit.prevent="saveBlockId(blockIdDraft)">
+                <Input
+                  v-model="blockIdDraft" class="h-8 font-mono text-sm" :aria-label="$t('timelineEditor.recipes.blockId')"
+                  @keydown.enter.stop
+                />
+                <p v-if="blockIdError" role="alert" class="text-xs text-destructive">
+                  {{ blockIdError }}
+                </p>
+                <div class="flex justify-end gap-1">
+                  <Button v-if="selectedRect.blockId" type="button" size="sm" variant="ghost" @click="saveBlockId('')">
+                    {{ $t('timelineEditor.recipes.removeBlockId') }}
+                  </Button>
+                  <Button type="submit" size="sm">
+                    {{ $t('timelineEditor.recipes.saveBlockId') }}
+                  </Button>
+                </div>
+              </form>
+            </TimelineRecipePopover>
+          </PopoverRoot>
+        </div>
+        <div v-if="blocksOutsidePreview.length" class="mt-1 flex flex-wrap items-center gap-1">
+          <span class="px-1 text-xs text-muted-foreground">{{ $t('timelineEditor.recipes.blocksOutsidePreview') }}</span>
           <Button
             v-for="rect in blocksOutsidePreview" :key="rect.id"
-            type="button" variant="ghost" size="sm" class="h-6 gap-1 text-xs text-muted-foreground"
+            type="button" variant="ghost" size="sm" class="h-6 max-w-full min-w-0 gap-1 text-xs text-muted-foreground"
             :aria-pressed="selection === rect.id" @click="selection = rect.id"
           >
-            <EyeOff class="size-3" aria-hidden="true" />{{ rect.id }}
+            <EyeOff class="size-3 shrink-0" aria-hidden="true" />
+            <span class="truncate" :title="rect.blockId || rect.id">{{ rect.blockId || rect.id }}</span>
           </Button>
         </div>
         <div v-if="placingElement" class="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm text-destructive">

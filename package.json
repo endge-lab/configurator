@@ -1,7 +1,7 @@
 {
   "name": "@endge/configurator",
   "type": "module",
-  "version": "2.30.0",
+  "version": "2.31.0",
   "version_updated": "30.11.2026",
   "private": true,
   "packageManager": "pnpm@10.18.2",
@@ -25,9 +25,9 @@
   "dependencies": {
     "@babel/parser": "^7.29.11",
     "@endge/computation-sandbox": "1.0.2-dev.10",
-    "@endge/core": "2.0.0-dev.76",
+    "@endge/core": "2.1.0-dev.79",
     "@endge/integration-api": "0.2.1",
-    "@endge/ui-vue": "3.0.0-dev.95",
+    "@endge/ui-vue": "3.1.0-dev.100",
     "@endge/utils": "1.0.0-dev.9",
     "@formatjs/intl-durationformat": "^0.7.6",
     "@lucide/lab": "^0.1.2",

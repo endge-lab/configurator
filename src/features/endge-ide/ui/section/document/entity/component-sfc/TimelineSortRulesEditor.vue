@@ -46,7 +46,6 @@ const columnModes = computed(() => ({
 }))
 const filterTab = defineModel<'groups' | 'tasks'>('filterTab', { default: 'groups' })
 const filterOnly = computed(() => props.section === 'filters')
-const autoApply = computed(() => props.section === 'task-order' || props.section === 'group-order')
 const tabOptions = computed(() => [
   { value: 'groups' as const, label: t('timelineEditor.sortRules.groups') },
   { value: 'tasks' as const, label: t('timelineEditor.sortRules.tasks') },
@@ -177,6 +176,7 @@ function changeMode(key: typeof filterKey.value, mode: string) {
   else {
     draft.value[key] = JSON.parse(JSON.stringify(props.inherited?.[key] ?? { match: 'all', rules: [] }))
   }
+  commit()
 }
 
 function changeColumnMode(mode: string) {
@@ -197,6 +197,7 @@ function changeColumnMode(mode: string) {
       })) as TimelineColumnSortSettings
     draft.value.columns = { ...draft.value.columns, [id]: column }
   }
+  commit()
 }
 
 function addVariant() {
@@ -214,10 +215,12 @@ function addVariant() {
     defaultDirection: 'asc',
     keys: [{ expression: '$group.id', direction: 'selected', nulls: 'last' }],
   })
+  commit()
 }
 
 function addFilter() {
   draft.value[filterKey.value]?.rules.push({ field: `${root.value}.id`, operator: 'eq', value: '' })
+  commit()
 }
 
 function changeConditionMode(rule: TimelineFilterRule, index: number) {
@@ -228,6 +231,7 @@ function changeConditionMode(rule: TimelineFilterRule, index: number) {
   filter.rules[index] = 'expression' in rule
     ? { field: `${root.value}.id`, operator: 'eq', value: '' }
     : { expression: 'true' }
+  commit()
 }
 
 function readFilterValue(value: string, old: unknown) {
@@ -240,25 +244,19 @@ function readFilterValue(value: string, old: unknown) {
   return value
 }
 
-function apply() {
+function commit() {
   try {
     const next = JSON.parse(JSON.stringify(draft.value)) as TimelineSortSettings
     if (next.columns && !Object.keys(next.columns).length) {
       delete next.columns
     }
-    if (!autoApply.value || JSON.stringify(next[orderKey.value]) !== JSON.stringify(props.local?.[orderKey.value])) {
+    if (JSON.stringify(next) !== JSON.stringify(props.local ?? {})) {
       emit('change', Object.keys(next).length ? readTimelineSortSettings(next) : null)
     }
     message.value = ''
   }
   catch (error) {
     message.value = error instanceof Error ? error.message : String(error)
-  }
-}
-
-function applyOrder(): void {
-  if (autoApply.value && !orderOwner.value) {
-    apply()
   }
 }
 </script>
@@ -268,7 +266,7 @@ function applyOrder(): void {
     <TimelineSegmented v-if="filterOnly" v-model="filterTab" class="justify-self-start" :options="tabOptions" :label="$t('timelineEditor.sortRules.scope')" />
 
     <template v-if="section !== 'column'">
-      <TimelineSettingsGroup v-if="autoApply" :title="isTask ? $t('timelineEditor.sortRules.taskOrder') : $t('timelineEditor.sortRules.order')">
+      <TimelineSettingsGroup v-if="!filterOnly" :title="isTask ? $t('timelineEditor.sortRules.taskOrder') : $t('timelineEditor.sortRules.order')">
         <template v-if="groupFields" #actions>
           <TimelineFieldHelp :hint="$t('timelineEditor.sortRules.groupOrderHint')" />
         </template>
@@ -289,7 +287,7 @@ function applyOrder(): void {
         </div>
         <TimelineSortKeysEditor
           v-if="!orderOwner" v-model="orderKeys" :bindings="bindings" :root="root" :group-fields="groupFields" hide-move-buttons
-          @commit="applyOrder"
+          @commit="commit"
         />
         <p v-if="tooFewGroups" class="text-xs text-muted-foreground">
           {{ $t('timelineEditor.sortRules.tooFewGroups') }}
@@ -308,14 +306,14 @@ function applyOrder(): void {
           <TimelineSettingsRow :label="$t('timelineEditor.sortRules.match')">
             <TimelineSegmented
               :model-value="draft[filterKey]!.match" :options="matchOptions" :label="$t('timelineEditor.sortRules.match')"
-              @update:model-value="draft[filterKey]!.match = $event"
+              @update:model-value="draft[filterKey]!.match = $event; commit()"
             />
           </TimelineSettingsRow>
           <div class="grid min-w-0 gap-2 pt-1">
             <div v-for="(rule, index) in draft[filterKey]!.rules" :key="index" class="group/rule grid min-w-0 gap-2 rounded-lg border bg-card/50 p-2.5">
               <div class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-1">
-                <TimelineRecipeExpressionInput v-if="'expression' in rule" v-model="rule.expression" :bindings="bindings" :scope="isTask ? 'timeline-recipe' : 'timeline-column'" :label="$t('timelineEditor.sortRules.expression')" />
-                <TimelineRecipeExpressionInput v-else v-model="rule.field" :bindings="bindings" :scope="isTask ? 'timeline-recipe' : 'timeline-column'" :label="$t('timelineEditor.sortRules.field')" />
+                <TimelineRecipeExpressionInput v-if="'expression' in rule" v-model="rule.expression" :bindings="bindings" :scope="isTask ? 'timeline-recipe' : 'timeline-column'" :label="$t('timelineEditor.sortRules.expression')" @commit="commit" />
+                <TimelineRecipeExpressionInput v-else v-model="rule.field" :bindings="bindings" :scope="isTask ? 'timeline-recipe' : 'timeline-column'" :label="$t('timelineEditor.sortRules.field')" @commit="commit" />
                 <Button
                   type="button" size="icon" :variant="'expression' in rule ? 'secondary' : 'ghost'" class="size-8 text-muted-foreground"
                   :data-tooltip="$t('timelineEditor.sortRules.expression')" :aria-label="$t('timelineEditor.sortRules.expression')" :aria-pressed="'expression' in rule"
@@ -326,7 +324,7 @@ function applyOrder(): void {
                 <Button
                   type="button" size="icon" variant="ghost" class="size-8 text-muted-foreground hover:text-destructive"
                   :aria-label="$t('timelineEditor.sortRules.remove')" :data-tooltip="$t('timelineEditor.sortRules.remove')"
-                  @click="draft[filterKey]!.rules.splice(index, 1)"
+                  @click="draft[filterKey]!.rules.splice(index, 1); commit()"
                 >
                   <X class="size-4" />
                 </Button>
@@ -335,24 +333,24 @@ function applyOrder(): void {
                 <TimelineSelectField
                   class="w-40 @md/settings:w-40"
                   :model-value="rule.operator" :options="operatorOptions" :label="$t('timelineEditor.sortRules.operator')"
-                  @update:model-value="rule.operator = $event as typeof rule.operator"
+                  @update:model-value="rule.operator = $event as typeof rule.operator; commit()"
                 />
                 <template v-if="rule.operator !== 'empty' && rule.operator !== 'not-empty'">
                   <TimelineSelectField
                     class="w-28 @md/settings:w-28"
                     :model-value="typeof rule.value" :options="valueTypeOptions" :label="$t('timelineEditor.sortRules.valueType')"
-                    @update:model-value="rule.value = $event === 'number' ? 0 : $event === 'boolean' ? true : ''"
+                    @update:model-value="rule.value = $event === 'number' ? 0 : $event === 'boolean' ? true : ''; commit()"
                   />
                   <TimelineSegmented
                     v-if="typeof rule.value === 'boolean'"
                     :model-value="rule.value ? 'true' : 'false'" :options="booleanOptions" :label="$t('timelineEditor.sortRules.value')"
-                    @update:model-value="rule.value = $event === 'true'"
+                    @update:model-value="rule.value = $event === 'true'; commit()"
                   />
                   <Input
                     v-else class="h-8 min-w-24 flex-1 text-sm font-normal text-foreground md:text-sm" :type="typeof rule.value === 'number' ? 'number' : 'text'"
                     :aria-label="$t('timelineEditor.sortRules.value')" :placeholder="$t('timelineEditor.sortRules.value')"
                     :model-value="String(rule.value ?? '')"
-                    @change="rule.value = readFilterValue(($event.target as HTMLInputElement).value, rule.value ?? '')"
+                    @change="rule.value = readFilterValue(($event.target as HTMLInputElement).value, rule.value ?? ''); commit()"
                   />
                 </template>
               </div>
@@ -367,7 +365,7 @@ function applyOrder(): void {
         </p>
       </TimelineSettingsGroup>
 
-      <TimelineSettingsGroup v-if="!autoApply && sampleItems.length" :title="$t('timelineEditor.sortRules.check')">
+      <TimelineSettingsGroup v-if="filterOnly && sampleItems.length" :title="$t('timelineEditor.sortRules.check')">
         <TimelineSettingsRow :label="$t('timelineEditor.sortRules.sample')">
           <TimelineSelectField
             :model-value="sampleId" :options="sampleItems.map(item => ({ value: item.id, label: sampleLabel(item) }))"
@@ -396,7 +394,7 @@ function applyOrder(): void {
           <TimelineSettingsRow :label="$t('timelineEditor.sortRules.controls')">
             <TimelineSelectField
               :model-value="activeColumn.controls" :options="controlOptions" :label="$t('timelineEditor.sortRules.controls')"
-              @update:model-value="activeColumn.controls = $event as typeof activeColumn.controls"
+              @update:model-value="activeColumn.controls = $event as typeof activeColumn.controls; commit()"
             />
           </TimelineSettingsRow>
           <TimelineSettingsRow v-if="activeColumn.controls === 'custom'" :label="$t('timelineEditor.sortRules.renderer')">
@@ -404,7 +402,7 @@ function applyOrder(): void {
               :model-value="activeColumn.renderer ?? ''"
               :options="[...new Set([...(preview?.sortHeaders ?? []), ...(activeColumn.renderer ? [activeColumn.renderer] : [])])].map(name => ({ value: name, label: name }))"
               :empty-label="$t('timelineEditor.sortRules.pickRenderer')" :label="$t('timelineEditor.sortRules.renderer')"
-              @update:model-value="activeColumn.renderer = $event || undefined"
+              @update:model-value="activeColumn.renderer = $event || undefined; commit()"
             />
           </TimelineSettingsRow>
         </template>
@@ -422,20 +420,20 @@ function applyOrder(): void {
         <div class="grid min-w-0 gap-2">
           <section v-for="(variant, index) in activeColumn.variants" :key="index" class="grid min-w-0 gap-2.5 rounded-lg border bg-card/50 p-3">
             <div class="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] items-center gap-1.5">
-              <Input v-model="variant.label" class="h-8 text-sm font-normal text-foreground md:text-sm" :aria-label="$t('timelineEditor.sortRules.label')" :placeholder="$t('timelineEditor.sortRules.label')" />
-              <Input v-model="variant.id" aria-label="ID" placeholder="ID" class="h-8 font-mono text-sm font-normal text-foreground md:text-sm" />
-              <Button type="button" size="icon" variant="ghost" class="size-8 text-muted-foreground hover:text-destructive" :aria-label="$t('timelineEditor.sortRules.remove')" @click="activeColumn.variants.splice(index, 1)">
+              <Input v-model="variant.label" class="h-8 text-sm font-normal text-foreground md:text-sm" :aria-label="$t('timelineEditor.sortRules.label')" :placeholder="$t('timelineEditor.sortRules.label')" @change="commit" />
+              <Input v-model="variant.id" aria-label="ID" placeholder="ID" class="h-8 font-mono text-sm font-normal text-foreground md:text-sm" @change="commit" />
+              <Button type="button" size="icon" variant="ghost" class="size-8 text-muted-foreground hover:text-destructive" :aria-label="$t('timelineEditor.sortRules.remove')" @click="activeColumn.variants.splice(index, 1); commit()">
                 <X class="size-4" />
               </Button>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
-              <Input v-model="variant.icon" class="h-8 w-36 text-sm font-normal text-foreground md:text-sm" :aria-label="$t('timelineEditor.sortRules.icon')" :placeholder="$t('timelineEditor.sortRules.icon')" />
+              <Input v-model="variant.icon" class="h-8 w-36 text-sm font-normal text-foreground md:text-sm" :aria-label="$t('timelineEditor.sortRules.icon')" :placeholder="$t('timelineEditor.sortRules.icon')" @change="commit" />
               <TimelineSegmented
                 :model-value="variant.defaultDirection ?? 'asc'" :options="directionOptions" :label="$t('timelineEditor.sortRules.direction')"
-                @update:model-value="variant.defaultDirection = $event"
+                @update:model-value="variant.defaultDirection = $event; commit()"
               />
             </div>
-            <TimelineSortKeysEditor v-model="variant.keys" :bindings="bindings" root="$group" selected-direction />
+            <TimelineSortKeysEditor v-model="variant.keys" :bindings="bindings" root="$group" selected-direction @commit="commit" />
           </section>
           <p v-if="!activeColumn.variants.length" class="py-1 text-xs text-muted-foreground">
             {{ $t('timelineEditor.sortRules.noVariants') }}
@@ -444,10 +442,7 @@ function applyOrder(): void {
       </TimelineSettingsGroup>
     </template>
 
-    <div v-if="!autoApply || message || preview?.sortIssue" class="sticky bottom-0 -mx-1 flex flex-wrap items-center gap-3 border-t bg-background/95 px-1 pt-3 backdrop-blur-sm">
-      <Button v-if="!autoApply" type="button" size="sm" class="h-8 text-xs" @click="apply">
-        {{ $t('timelineEditor.sortRules.apply') }}
-      </Button>
+    <div v-if="(filterOnly && stats) || message || preview?.sortIssue" class="sticky bottom-0 -mx-1 flex flex-wrap items-center gap-3 border-t bg-background/95 px-1 pt-3 backdrop-blur-sm">
       <span v-if="filterOnly && stats" class="text-xs tabular-nums text-muted-foreground">
         {{ $t('timelineEditor.sortRules.matches', isTask ? stats.tasks : stats.groups) }}
       </span>
