@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { useTimelinePreviewEdits } from './timeline-preview-edits'
 import { formatTimeScaleWindow, readTimeScaleStep, readTimeScaleWindow, roundTimeScaleWindow, writeTimeScaleStep, writeTimeScaleWindow } from './timeline-time-scale-duration'
 import TimelineFieldHelp from './TimelineFieldHelp.vue'
 import TimelineRecipePopover from './TimelineRecipePopover.vue'
@@ -175,14 +176,19 @@ watch([() => checked.value.levels, dirty], ([valid, changed]) => {
     emit('change', valid)
   }
 }, { flush: 'post' })
-watch([() => props.preview?.setTimeScalePreviewLevels, previewLevels], ([set, draft], [previous]) => {
+const previewEdits = useTimelinePreviewEdits()
+const previewEditing = () => previewEdits?.active.value
+const previewApplied = () => previewEdits?.applied.value
+watch([() => props.preview?.setTimeScalePreviewLevels, previewLevels, previewEditing, previewApplied], ([set, draft, editing, applied], [previous, , , previousApplied]) => {
   if (previous !== set) {
     previous?.(undefined)
   }
-  set?.(draft)
+  if (!editing || applied !== previousApplied) {
+    set?.(draft)
+  }
 }, { flush: 'post' })
-watch([() => props.preview?.focusTimeScaleWindow, requestedWindow], ([focus, duration]) => {
-  if (focus && duration !== undefined) {
+watch([() => props.preview?.focusTimeScaleWindow, requestedWindow, previewEditing], ([focus, duration, editing]) => {
+  if (!editing && focus && duration !== undefined) {
     focus(duration)
     requestedWindow.value = undefined
   }

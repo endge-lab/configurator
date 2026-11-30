@@ -116,22 +116,24 @@ const previewExpressions = computed(() => new Map((JSON.parse(previewExpressionS
 watch([() => props.recipeIndex, current], ([index, recipe], [previousIndex, previous]) => {
   error.value = ''
   const sameRecipe = index === previousIndex || Boolean(recipe?.id && recipe.id === previous?.id)
-  const keepJson = jsonDirty.value && sameRecipe && recipe?.id === previous?.id
-  jsonDirty.value = keepJson
+  const sameRecipeId = sameRecipe && recipe?.id === previous?.id
+  jsonDirty.value = jsonDirty.value && sameRecipeId
   if (!recipe) {
     layout.value = undefined
     return
   }
   fields.value = { id: recipe.id, name: recipe.name, kind: recipe.kind, when: recipe.when }
   try {
-    layout.value = parseLayout(recipe.json)
+    const next = parseLayout(recipe.json)
+    const keepJson = sameRecipeId && (jsonDirty.value || JSON.stringify(next) === JSON.stringify(layout.value))
+    layout.value = next
     if (!keepJson) {
       json.value = JSON.stringify(layout.value, null, 2)
     }
   }
   catch (cause) {
     layout.value = undefined
-    if (!keepJson) {
+    if (!jsonDirty.value) {
       json.value = recipe.json
     }
     error.value = message(cause)
@@ -213,13 +215,15 @@ function commitVariant(id: string, patch: Partial<TimelineRecipeLayoutVariant>):
   })
 }
 
-function applyJson() {
+function changeJson(source: string) {
+  json.value = source
+  jsonDirty.value = true
   try {
-    const next = parseLayout(json.value)
-    if (apply(next)) {
+    const next = parseLayout(source)
+    if (JSON.stringify(next) === JSON.stringify(layout.value) || apply(next)) {
       layout.value = next
-      json.value = JSON.stringify(next, null, 2)
       jsonDirty.value = false
+      error.value = ''
     }
   }
   catch (cause) {
@@ -382,16 +386,11 @@ function taskLabel(task: typeof tasks.value[number]): string {
           :value="json"
           spellcheck="false"
           class="min-h-48 w-full flex-1 resize-none rounded-md border bg-background p-2.5 font-mono text-xs leading-relaxed outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          @input="json = read($event); jsonDirty = true"
+          @input="changeJson(read($event))"
         />
-        <div class="flex flex-wrap gap-2">
-          <Button size="sm" :disabled="!jsonDirty && Boolean(layout)" @click="applyJson">
-            {{ $t('timelineEditor.recipes.applyJson') }}
-          </Button>
-          <Button v-if="jsonDirty && layout" size="sm" variant="ghost" @click="json = JSON.stringify(layout, null, 2); jsonDirty = false; error = ''">
-            {{ $t('timelineEditor.recipes.discardJson') }}
-          </Button>
-        </div>
+        <Button v-if="jsonDirty && layout" size="sm" variant="ghost" class="self-start" @click="json = JSON.stringify(layout, null, 2); jsonDirty = false; error = ''">
+          {{ $t('timelineEditor.recipes.discardJson') }}
+        </Button>
         <p v-if="error" role="alert" class="text-xs text-destructive">
           {{ error }}
         </p>

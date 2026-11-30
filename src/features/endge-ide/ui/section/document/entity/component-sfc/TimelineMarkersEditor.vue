@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import TimelineBindingInput from './TimelineBindingInput.vue'
 import TimelineMarkerAppearanceEditor from './TimelineMarkerAppearanceEditor.vue'
+import TimelineMarkerAreaField from './TimelineMarkerAreaField.vue'
 import TimelineSegmented from './TimelineSegmented.vue'
 import TimelineSelectField from './TimelineSelectField.vue'
 import TimelineSettingsRow from './TimelineSettingsRow.vue'
@@ -153,6 +154,7 @@ function isOpen(field: typeof fields[number]) {
             @update:model-value="emit('marker', { kind: $event })"
           />
         </TimelineSettingsRow>
+        <TimelineMarkerAreaField :value="marker.area" @change="emit('marker', { area: $event })" />
         <TimelineSettingsRow :label="$t('timelineEditor.markers.when')" :hint="conditionMode(marker.when) === 'drag' ? $t('timelineEditor.markers.dragHint') : undefined">
           <TimelineSelectField
             :model-value="conditionMode(marker.when)" :options="conditionOptions" :label="$t('timelineEditor.markers.when')"

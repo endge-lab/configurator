@@ -5,6 +5,7 @@ import { Keyboard } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import TimelineMarkerAppearanceEditor from './TimelineMarkerAppearanceEditor.vue'
+import TimelineMarkerAreaField from './TimelineMarkerAreaField.vue'
 import TimelineSegmented from './TimelineSegmented.vue'
 import TimelineSettingsRow from './TimelineSettingsRow.vue'
 
@@ -107,6 +108,7 @@ function recordPointer(event: PointerEvent) {
         <TimelineSettingsRow :label="$t('timelineEditor.markers.type')">
           <TimelineSegmented :model-value="value.kind" :options="kinds" :label="$t('timelineEditor.markers.type')" @update:model-value="emit('change', { kind: $event })" />
         </TimelineSettingsRow>
+        <TimelineMarkerAreaField :value="value.area" @change="emit('change', { area: $event })" />
       </div>
     </article>
     <TimelineMarkerAppearanceEditor :value="value" :range="value.kind !== 'line'" personal :bindings="bindings" :context="context" @change="emit('change', $event)" />

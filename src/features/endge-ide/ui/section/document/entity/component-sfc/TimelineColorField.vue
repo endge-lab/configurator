@@ -3,8 +3,9 @@ import type { HTMLAttributes } from 'vue'
 import type { TimelineVisualField } from './timeline-visual-field'
 import { evaluateTimelineRecipeExpression, isTimelineRecipeColor } from '@endge/core'
 import { PopoverRoot, PopoverTrigger } from 'reka-ui'
-import { computed, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import { cn } from '@/shared/tools/utils'
+import { useTimelinePreviewEdits } from './timeline-preview-edits'
 import TimelineRecipePopover from './TimelineRecipePopover.vue'
 import TimelineVisualValueInput from './TimelineVisualValueInput.vue'
 
@@ -20,6 +21,8 @@ const props = defineProps<{
   class?: HTMLAttributes['class']
 }>()
 const emit = defineEmits<{ change: [value: string] }>()
+const previewEdits = useTimelinePreviewEdits()
+let endColorEdit: ((apply?: boolean) => void) | undefined
 
 const hex = computed(() => normalize(props.modelValue) ?? normalize(props.fallback) ?? '#000000')
 const colorText = computed(() => {
@@ -58,8 +61,16 @@ function normalize(value: string | undefined): string | undefined {
 }
 
 function pick(event: Event): void {
+  endColorEdit ??= previewEdits?.begin()
   emit('change', (event.target as HTMLInputElement).value)
 }
+
+function finishPick(): void {
+  endColorEdit?.(true)
+  endColorEdit = undefined
+}
+
+onScopeDispose(() => endColorEdit?.())
 
 function commitText(): void {
   const value = normalize(draft.value.startsWith('#') ? draft.value : `#${draft.value}`)
@@ -107,6 +118,7 @@ function commitText(): void {
         :aria-label="label"
         :disabled="disabled"
         @input="pick"
+        @change="finishPick"
       >
     </label>
     <TimelineVisualValueInput

@@ -28,6 +28,7 @@ import SettingsNavigationPanel from '@/features/endge-ide/ui/components/settings
 import EndgeAdapterRoot from '@/features/endge-ide/ui/runtime/EndgeAdapterRoot'
 import { useConfiguratorState } from '@/shared/tools/use-configurator-state'
 import { timelinePresetOwnerKey } from './timeline-preset-settings'
+import { provideTimelinePreviewSource } from './timeline-preview-edits'
 import TimelineBindingInput from './TimelineBindingInput.vue'
 import TimelineBoundValue from './TimelineBoundValue.vue'
 import TimelineFieldControl from './TimelineFieldControl.vue'
@@ -481,7 +482,8 @@ const compileOptions = {
   resolveComponentTag: (tag: string) => Endge.program.resolveComponentTag(tag),
   resolveTypeDefinition: resolveEndgeTypeDefinition,
 }
-const compilation = computed(() => compileComponentSFC(props.source, compileOptions))
+const previewSource = provideTimelinePreviewSource(() => props.source)
+const compilation = computed(() => compileComponentSFC(previewSource.value, compileOptions))
 const previewErrors = computed(() => compilation.value.diagnostics.filter(item => item.severity === 'error'))
 const recipeSections = computed(() => {
   const idOccurrences = new Map<string, number>()
@@ -1133,7 +1135,7 @@ const markerListOpen = computed({
   get: () => view.value.markersExpanded ?? Boolean(markerEntries.value.length),
   set: (open: boolean) => { view.value.markersExpanded = open },
 })
-const markerPlacement = shallowRef<{ id: string, kind: TimelineConfiguredMarker['kind'] }>()
+const markerPlacement = shallowRef<{ id: string, kind: TimelineConfiguredMarker['kind'], area?: TimelineConfiguredMarker['area'] }>()
 const markerPlacementTarget = computed(() => previewOpen.value && !binding('marker-settings') ? chartPreviews.value[0]?.placeConfiguredMarker : undefined)
 const markerPlacementHint = computed(() => !markerPlacementTarget.value
   ? t('timelineEditor.markers.placementPreview')
@@ -1244,7 +1246,7 @@ function beginMarkerPlacement() {
     return
   }
   previewOpen.value = true
-  markerPlacement.value = { id: marker.id, kind: marker.kind }
+  markerPlacement.value = { id: marker.id, kind: marker.kind, area: marker.area }
 }
 
 function changeConfiguredMarker(id: string, patch: Partial<TimelineConfiguredMarker>) {
@@ -1305,7 +1307,7 @@ watch([markerPlacement, markerPlacementTarget], ([placement, begin], _previous, 
     if (position?.kind === placement.kind) {
       changeConfiguredMarker(placement.id, { ...position, openStart: undefined, openEnd: undefined })
     }
-  })
+  }, placement.area)
   onCleanup(() => {
     active = false
     cancel?.()
@@ -3416,7 +3418,9 @@ function chartLabel(chart: ComponentSFCTimelineVisualNode, index: number): strin
                   <TimelineRowGroupingEditor
                     :key="selected.sourceRange.start" :local="manages('grouping') ? inheritedDefinition?.grouping : authoredGrouping" :inherited="inheritedDefinition?.grouping"
                     :columns="columnEntries.map(({ column, label }) => ({ value: column.id, label }))"
-                    :preview="chartPreviews[0]" :bindings="expressionBindings" @change="set('grouping', $event ?? null)"
+                    :preview="chartPreviews[0]" :bindings="expressionBindings" :prop-names="inputs"
+                    :preview-sample-host="previewSampleHost" :disabled="manages('grouping')"
+                    @change="set('grouping', $event ?? null)"
                   />
                 </fieldset>
                 <SortEditor section="group-order" />
@@ -3677,7 +3681,7 @@ function chartLabel(chart: ComponentSFCTimelineVisualNode, index: number): strin
                 </Button>
               </div>
               <div ref="previewHost" class="flex min-h-0 min-w-0 flex-1 flex-col" />
-              <div v-if="(recipeOpen || activeTooltip || activeColumn) && previewStatus === 'ready'" ref="previewSampleHost" class="min-w-0 shrink-0" />
+              <div v-if="(recipeOpen || activeTooltip || activeColumn || activeSection === 'grouping') && previewStatus === 'ready'" ref="previewSampleHost" class="min-w-0 shrink-0" />
               <TimelineSamplePreview
                 v-if="previewStatus === 'ready' && selectedPreviewSample" kind="selection"
                 :sample="selectedPreviewSample.sample" :label="selectedPreviewSample.label"
