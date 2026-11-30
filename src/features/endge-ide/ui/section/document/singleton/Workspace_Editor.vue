@@ -171,7 +171,7 @@ function openWorkflowDocument(data: WorkflowNodeData): void {
             <TooltipContent>{{ $t('uiText.save4864057d') }}</TooltipContent>
           </Tooltip>
         </div>
-        <span v-if="!facetSettingsActive && workspaceDirty" class="mx-1 size-1.5 rounded-full bg-amber-500" role="status" :aria-label="t('workspaceWorkflow.unsaved')" :title="t('workspaceWorkflow.unsaved')" />
+        <span v-if="!facetSettingsActive && workspaceDirty" class="mx-1 size-1.5 rounded-full bg-amber-500" role="status" :aria-label="t('workspaceWorkflow.unsaved')" :data-tooltip="t('workspaceWorkflow.unsaved')" />
       </TooltipProvider>
     </template>
 
@@ -251,7 +251,7 @@ function openWorkflowDocument(data: WorkflowNodeData): void {
                 <p class="text-sm font-medium text-foreground">
                   {{ $t('uiText.defaultMockDataca5eb787') }}
                 </p>
-                <TooltipProvider :delay-duration="200">
+                <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger as-child>
                       <Button

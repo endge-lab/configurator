@@ -916,7 +916,7 @@ function sampleForExpression(expression: TypeSourceExpression, visited: Set<stri
                     v-if="rootExtends.base"
                     type="button"
                     class="type-visual-editor__extends-base"
-                    :title="$t('endgeIde.typeVisual.openBase', { type: rootExtends.base })"
+                    :data-tooltip="$t('endgeIde.typeVisual.openBase', { type: rootExtends.base })" :aria-label="$t('endgeIde.typeVisual.openBase', { type: rootExtends.base })"
                     data-testid="type-visual-extends-base"
                     @click="emit('open:type', rootExtends.base)"
                   >
@@ -938,7 +938,7 @@ function sampleForExpression(expression: TypeSourceExpression, visited: Set<stri
                   type="button"
                   class="type-visual-editor__tiny-action"
                   aria-label="Свернуть все блоки"
-                  title="Свернуть все блоки"
+                  data-tooltip="Свернуть все блоки"
                   @click="collapseAll"
                 >
                   <ChevronsDownUp class="size-3.5" />
@@ -948,7 +948,7 @@ function sampleForExpression(expression: TypeSourceExpression, visited: Set<stri
                   type="button"
                   class="type-visual-editor__tiny-action"
                   aria-label="Развернуть все блоки"
-                  title="Развернуть все блоки"
+                  data-tooltip="Развернуть все блоки"
                   @click="expandAll"
                 >
                   <ChevronsUpDown class="size-3.5" />
@@ -981,7 +981,7 @@ function sampleForExpression(expression: TypeSourceExpression, visited: Set<stri
                       <button
                         type="button"
                         class="type-visual-editor__extends-base"
-                        :title="$t('endgeIde.typeVisual.openBase', { type: row.groupStart })"
+                        :data-tooltip="$t('endgeIde.typeVisual.openBase', { type: row.groupStart })" :aria-label="$t('endgeIde.typeVisual.openBase', { type: row.groupStart })"
                         @click.stop="emit('open:type', row.groupStart)"
                       >
                         {{ row.groupStart }}
@@ -1011,7 +1011,7 @@ function sampleForExpression(expression: TypeSourceExpression, visited: Set<stri
                           class="type-visual-editor__inherited-icon"
                           role="img"
                           :aria-label="$t('endgeIde.typeVisual.inheritedFrom', { type: row.inheritedFrom })"
-                          :title="$t('endgeIde.typeVisual.inheritedHint', { type: row.inheritedFrom })"
+                          :data-tooltip="$t('endgeIde.typeVisual.inheritedHint', { type: row.inheritedFrom })"
                           data-testid="type-visual-inherited-marker"
                         >
                           <Lock class="size-3" />
@@ -1079,9 +1079,9 @@ function sampleForExpression(expression: TypeSourceExpression, visited: Set<stri
                         </span>
                       </div>
                       <div class="type-visual-editor__modifiers">
-                        <span v-if="row.field.array" class="type-visual-editor__modifier" :title="$t('uiText.symbol97d170e1')">{{ $t('uiText.symbol97d170e1') }}</span>
-                        <span v-if="row.field.optional" class="type-visual-editor__modifier" :title="$t('uiText.optional48a7b888')">{{ $t('uiText.optional48a7b888') }}</span>
-                        <span v-if="row.cycle" class="type-visual-editor__modifier" :title="$t('uiText.recursive594a4346')">{{ $t('uiText.recursive594a4346') }}</span>
+                        <span v-if="row.field.array" class="type-visual-editor__modifier" :data-tooltip="$t('uiText.symbol97d170e1')">{{ $t('uiText.symbol97d170e1') }}</span>
+                        <span v-if="row.field.optional" class="type-visual-editor__modifier" :data-tooltip="$t('uiText.optional48a7b888')">{{ $t('uiText.optional48a7b888') }}</span>
+                        <span v-if="row.cycle" class="type-visual-editor__modifier" :data-tooltip="$t('uiText.recursive594a4346')">{{ $t('uiText.recursive594a4346') }}</span>
                       </div>
                       <div class="type-visual-editor__row-actions">
                         <template v-if="row.local && !props.readonly">
@@ -1090,7 +1090,7 @@ function sampleForExpression(expression: TypeSourceExpression, visited: Set<stri
                               <button
                                 type="button"
                                 aria-label="Настройки поля"
-                                title="Настройки поля"
+                                data-tooltip="Настройки поля"
                                 @click.stop
                               >
                                 <EllipsisVertical class="size-3.5" />
@@ -1119,7 +1119,7 @@ function sampleForExpression(expression: TypeSourceExpression, visited: Set<stri
                             v-if="row.field.type.kind === 'object' && row.fieldPath"
                             type="button"
                             aria-label="Add nested field"
-                            title="Add nested field"
+                            data-tooltip="Add nested field"
                             @click.stop="addObjectField(row.fieldPath)"
                           >
                             <Plus class="size-3.5" />
@@ -1274,7 +1274,7 @@ function sampleForExpression(expression: TypeSourceExpression, visited: Set<stri
                         type="button"
                         class="type-visual-editor__preview-type"
                         :class="[expressionTone(row.field.type), { 'is-openable': canOpenReferencedType(row.field.type) }]"
-                        :title="canOpenReferencedType(row.field.type) ? 'Cmd/Ctrl + click: открыть тип' : undefined"
+                        :data-tooltip="canOpenReferencedType(row.field.type) ? 'Cmd/Ctrl + click: открыть тип' : undefined" :aria-label="canOpenReferencedType(row.field.type) ? 'Cmd/Ctrl + click: открыть тип' : undefined"
                         @click="openTypeFromModifiedClick(row.field.type, $event)"
                       >
                         {{ row.field.array ? `array[${expressionLabel(row.field.type)}]` : expressionLabel(row.field.type) }}
@@ -1315,7 +1315,7 @@ function sampleForExpression(expression: TypeSourceExpression, visited: Set<stri
                       :key="index"
                       type="button"
                       :class="{ 'is-openable': canOpenReferencedType(variant) }"
-                      :title="canOpenReferencedType(variant) ? 'Cmd/Ctrl + click: открыть тип' : undefined"
+                      :data-tooltip="canOpenReferencedType(variant) ? 'Cmd/Ctrl + click: открыть тип' : undefined" :aria-label="canOpenReferencedType(variant) ? 'Cmd/Ctrl + click: открыть тип' : undefined"
                       @click="openTypeFromModifiedClick(variant, $event)"
                     >
                       <code>{{ expressionLabel(variant) }}</code>
@@ -1329,7 +1329,7 @@ function sampleForExpression(expression: TypeSourceExpression, visited: Set<stri
                     <button
                       type="button"
                       :class="{ 'is-openable': canOpenReferencedType(definition.items) }"
-                      :title="canOpenReferencedType(definition.items) ? 'Cmd/Ctrl + click: открыть тип' : undefined"
+                      :data-tooltip="canOpenReferencedType(definition.items) ? 'Cmd/Ctrl + click: открыть тип' : undefined" :aria-label="canOpenReferencedType(definition.items) ? 'Cmd/Ctrl + click: открыть тип' : undefined"
                       @click="openTypeFromModifiedClick(definition.items, $event)"
                     >
                       <code>{{ expressionLabel(definition.items) }}</code>

@@ -32,7 +32,7 @@ const sizeClasses = computed(() => {
 
 <template>
   <div
-    v-tooltip.bottom="props.tooltip || ''"
+    :data-tooltip="props.tooltip"
     class="icon-button"
     :class="[sizeClasses, $attrs.class, active ? 'active' : '']"
     @click="emit('click')"

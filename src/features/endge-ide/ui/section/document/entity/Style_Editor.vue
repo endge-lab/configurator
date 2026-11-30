@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { RStyleEditor } from '@/features/endge-ide/domain/entities/RStyleEditor'
 
-import { compileEndgeCSS } from '@endge/core'
+import { compileEndgeCSS, Endge } from '@endge/core'
 import { materializeEndgeCSSForDOM } from '@endge/ui-vue'
 import { Code2, FileCode2, Loader2, Save, Settings2 } from 'lucide-vue-next'
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { toast } from 'vue-sonner'
 
 import { Button } from '@/components/ui/button'
@@ -14,6 +14,7 @@ import { Separator } from '@/components/ui/separator'
 import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { EndgeIDE } from '@/features/endge-ide/EndgeIDE'
+import { useDiagnosticSourceLocation } from '@/features/endge-ide/tools/source-editor/use-diagnostic-source-location'
 import DocumentGeneralSettingsPanel from '@/features/endge-ide/ui/components/DocumentGeneralSettingsPanel.vue'
 import EndgeStyleSourceEditor from '@/features/endge-ide/ui/components/EndgeStyleSourceEditor.vue'
 import DocumentIdentityInput from '@/features/endge-ide/ui/components/source-document-editor/DocumentIdentityInput.vue'
@@ -25,6 +26,7 @@ import { useSmartTabSelection } from '@/features/endge-ide/ui/smart-tabs'
 
 interface SourceEditorHandle {
   formatDocument: () => Promise<void>
+  focusOffset: (offset: number) => void
 }
 
 const props = defineProps<{ tabContext?: { editor?: RStyleEditor } }>()
@@ -33,6 +35,11 @@ const activeTab = useSmartTabSelection('editor.active-tab', 'source', ['general'
 const splitRatio = ref(0.68)
 const cssPreviewVisible = ref(false)
 const sourceEditorRef = ref<SourceEditorHandle | null>(null)
+useDiagnosticSourceLocation(kind => kind === 'style', editor, async (offset) => {
+  activeTab.value = 'source'
+  await nextTick()
+  sourceEditorRef.value?.focusOffset(offset)
+})
 const compilation = computed(() => compileEndgeCSS(editor.value?.source ?? '', {
   identity: editor.value?.identity || 'draft-style',
 }))
@@ -70,7 +77,7 @@ async function save(): Promise<void> {
     :display-name="editor.name"
     document-type="style"
     :dependency-source="editor.source"
-    :dependency-draft="editor"
+    :dependency-active="Endge.domain.getStyle(editor.id)?.active !== false"
   >
     <template #metadata-after>
       <div v-if="editor.systemManaged" class="flex min-w-0 items-center gap-1.5">

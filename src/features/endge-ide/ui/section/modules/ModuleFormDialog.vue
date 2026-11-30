@@ -43,7 +43,7 @@ async function readManifest(file: File): Promise<ModuleReference> {
     || !('identity' in value) || typeof value.identity !== 'string'
     || !('version' in value) || typeof value.version !== 'string'
     || !isModuleReference(value.identity, value.version)
-    || !('formatVersion' in value) || value.formatVersion !== 1
+    || !('formatVersion' in value) || (value.formatVersion !== 1 && value.formatVersion !== 2)
     || !('hostApi' in value) || value.hostApi !== 1) {
     throw new Error('Invalid module manifest')
   }

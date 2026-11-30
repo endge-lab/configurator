@@ -2423,7 +2423,7 @@ onBeforeUnmount(() => {
               :description="activeTableSection.description"
             >
               <template v-if="tableSection === 'inputs'" #actions>
-                <TooltipProvider :delay-duration="120">
+                <TooltipProvider>
                   <div class="flex items-center rounded-md border bg-muted/40 p-0.5" role="group" aria-label="Input editor display options">
                     <Tooltip>
                       <TooltipTrigger as-child>
@@ -2491,7 +2491,7 @@ onBeforeUnmount(() => {
             />
 
             <ScrollArea v-else class="min-h-0 flex-1">
-              <TooltipProvider :delay-duration="120">
+              <TooltipProvider>
                 <div class="p-5">
                   <section v-show="tableSection === 'general'">
                     <slot name="general" />
@@ -2719,7 +2719,7 @@ onBeforeUnmount(() => {
                           :aria-checked="!isColumnHiddenByDefault(column)"
                           :disabled="!canEditColumnVisibility(column)"
                           class="flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-45"
-                          :title="columnVisibilityEditingHint(column) ?? undefined"
+                          :data-tooltip="columnVisibilityEditingHint(column) ?? undefined" :aria-label="columnVisibilityEditingHint(column) ?? undefined"
                           @click="setColumnHiddenByDefault(column.index, !isColumnHiddenByDefault(column))"
                         >
                           <span
@@ -3047,7 +3047,7 @@ onBeforeUnmount(() => {
                         ? 'ring-1 ring-primary'
                         : '',
                     ]"
-                    :title="columnTitle(column)"
+                    :data-tooltip="columnTitle(column)"
                     @click="selectedColumnIndex = column.index"
                     @keydown.enter.prevent="selectedColumnIndex = column.index"
                     @keydown.space.prevent="selectedColumnIndex = column.index"
@@ -3065,14 +3065,14 @@ onBeforeUnmount(() => {
                     <span
                       v-if="isColumnHiddenByDefault(column)"
                       class="inline-flex size-5 shrink-0 items-center justify-center"
-                      title="Скрыта по умолчанию"
+                      data-tooltip="Скрыта по умолчанию"
                     >
                       <EyeOff class="size-3.5" />
                     </span>
                     <span
                       v-if="columnPinSide(column) !== 'none'"
                       class="inline-flex shrink-0 items-center"
-                      :title="columnPinLabel(column)"
+                      :data-tooltip="columnPinLabel(column)"
                     >
                       <Pin class="size-3.5" />
                     </span>
@@ -3085,7 +3085,7 @@ onBeforeUnmount(() => {
               </div>
 
               <div class="flex shrink-0 items-center gap-1.5">
-                <TooltipProvider :delay-duration="120">
+                <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger as-child>
                       <Button
@@ -3304,7 +3304,7 @@ onBeforeUnmount(() => {
                 :description="columnSection === 'editing' ? activeEditingSection.description : activeColumnSection.description"
               >
                 <template v-if="columnSection === 'data' && selectedColumn" #actions>
-                  <TooltipProvider :delay-duration="120">
+                  <TooltipProvider>
                     <div
                       class="editor-control inline-flex items-center rounded-md border border-border/70 p-0.5"
                       role="group"
@@ -3491,7 +3491,7 @@ onBeforeUnmount(() => {
                                   {{ $t('uiText.sourceda13add2') }}
                                 </Badge>
                               </div>
-                              <div class="mt-0.5 truncate font-mono text-[10px] text-muted-foreground" :title="field.type">
+                              <div class="mt-0.5 truncate font-mono text-[10px] text-muted-foreground" :data-tooltip="field.type">
                                 {{ field.type }}
                               </div>
                             </div>
@@ -3502,7 +3502,7 @@ onBeforeUnmount(() => {
                                 :class="cellBindingErrors[field.name] ? 'border-destructive/70' : ''"
                                 @focusout="handleCellBindingFocusOut($event, field.name)"
                               >
-                                <TooltipProvider :delay-duration="120">
+                                <TooltipProvider>
                                   <Tooltip>
                                     <TooltipTrigger as-child>
                                       <Button
@@ -3842,7 +3842,7 @@ onBeforeUnmount(() => {
                       <aside class="overflow-hidden rounded-lg border border-border/70 bg-muted/10">
                         <div class="p-3">
                           <Label class="text-xs">{{ $t('uiText.direction7af7cb1d') }}</Label>
-                          <TooltipProvider :delay-duration="120">
+                          <TooltipProvider>
                             <div class="mt-2 space-y-2">
                               <div
                                 class="editor-control inline-flex h-8 items-center rounded-md border border-border/70 p-0.5"

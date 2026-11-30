@@ -27,7 +27,7 @@ const { t } = useI18n()
       :disabled="!interactive"
       :aria-label="t('workspaceWorkflow.selectResource', { name: data.title })"
       :aria-pressed="selected"
-      :title="`${data.title} · ${data.identity}${data.alias ? ` · ${data.alias}` : ''}${data.activationMode ? ` · ${data.activationMode}` : ''}`"
+      :data-tooltip="`${data.title} · ${data.identity}${data.alias ? ` · ${data.alias}` : ''}${data.activationMode ? ` · ${data.activationMode}` : ''}`"
       @click.stop="emit('selectResource', data.id, $event.metaKey || $event.ctrlKey)"
       @dblclick.stop="emit('openDocument', data)"
     >
@@ -43,7 +43,7 @@ const { t } = useI18n()
       class="workflow-resource-caption nodrag nopan"
       :disabled="!interactive || data.status === 'missing'"
       :aria-label="t('workspaceWorkflow.openDocument', { name: data.title })"
-      :title="data.title"
+      :data-tooltip="data.title"
       @click.stop="emit('openDocument', data)"
       @dblclick.stop
     >

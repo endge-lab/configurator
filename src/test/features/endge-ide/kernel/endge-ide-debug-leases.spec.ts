@@ -7,6 +7,7 @@ const harness = vi.hoisted(() => {
   const snapshotReleases: Array<ReturnType<typeof vi.fn>> = []
   const method = () => vi.fn()
   const modules = {
+    moduleCatalog: { reset: method() },
     uiEditor: { reset: method() },
     runtimeInspection: { init: method(), reset: method() },
     workspace: { reset: method() },

@@ -2,13 +2,14 @@
 import { ref, watch } from 'vue'
 import { useEndgeSourceMonaco } from '@/features/endge-ide/tools/source-editor/use-endge-source-monaco'
 
-const props = defineProps<{ modelValue: string }>()
+const props = defineProps<{ modelValue: string, ownerIdentity?: string }>()
 const emit = defineEmits<{ (event: 'update:modelValue', value: string): void }>()
 const container = ref<HTMLDivElement | null>(null)
 const source = ref(props.modelValue ?? '')
 const monaco = useEndgeSourceMonaco({
   container,
   sourceKind: 'update',
+  ownerIdentity: () => props.ownerIdentity,
   value: () => source.value,
   onChange: (value) => {
     source.value = value

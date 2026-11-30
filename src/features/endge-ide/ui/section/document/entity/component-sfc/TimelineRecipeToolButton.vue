@@ -6,7 +6,7 @@ defineProps<{ label: string }>()
 </script>
 
 <template>
-  <Tooltip :delay-duration="0" disable-hoverable-content>
+  <Tooltip disable-hoverable-content>
     <TooltipTrigger as-child>
       <button type="button" :aria-label="label" v-bind="$attrs">
         <slot />

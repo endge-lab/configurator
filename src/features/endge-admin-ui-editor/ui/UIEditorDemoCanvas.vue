@@ -519,7 +519,7 @@ onBeforeUnmount(() => {
         </Button>
       </div>
 
-      <Button variant="ghost" size="icon" class="size-7" title="Restart runtime canvas" :disabled="runtimeSession.status.value === 'preparing'" data-ui-editor-control @click="restart">
+      <Button variant="ghost" size="icon" class="size-7" data-tooltip="Restart runtime canvas" aria-label="Restart runtime canvas" :disabled="runtimeSession.status.value === 'preparing'" data-ui-editor-control @click="restart">
         <RefreshCw class="size-3.5" />
       </Button>
     </header>
@@ -554,17 +554,17 @@ onBeforeUnmount(() => {
           <div v-if="editorMode === 'edit' && dropRect" class="pointer-events-none absolute z-[57] rounded-[2px] border-2 border-dashed border-amber-400 bg-amber-400/10 shadow-[0_0_0_3px_rgba(251,191,36,0.12)]" :style="dropStyle" />
 
           <div v-if="editorMode === 'edit' && selectionRect && selectedNode" class="absolute z-[60] flex h-8 max-w-[calc(100%_-_8px)] items-center gap-0.5 rounded-md border border-sky-500/35 bg-slate-950/94 p-0.5 text-white shadow-xl backdrop-blur" :style="toolbarStyle" data-ui-editor-control>
-            <button v-if="selectedNode.id !== props.state.document.rootId" type="button" draggable="true" class="flex size-7 cursor-grab items-center justify-center rounded text-slate-300 hover:bg-white/10 hover:text-white active:cursor-grabbing" title="Перетащить элемент" @dragstart="beginSelectedDrag" @dragend="endSelectedDrag">
+            <button v-if="selectedNode.id !== props.state.document.rootId" type="button" draggable="true" class="flex size-7 cursor-grab items-center justify-center rounded text-slate-300 hover:bg-white/10 hover:text-white active:cursor-grabbing" data-tooltip="Перетащить элемент" aria-label="Перетащить элемент" @dragstart="beginSelectedDrag" @dragend="endSelectedDrag">
               <GripVertical class="size-3.5" />
             </button>
             <span class="max-w-28 truncate px-1.5 text-[10px] font-semibold tracking-wide text-sky-200">{{ selectedLabel }}</span>
-            <button type="button" class="flex size-7 items-center justify-center rounded text-slate-300 hover:bg-white/10 hover:text-white" title="Настройки" @click="inspectorOpen = !inspectorOpen">
+            <button type="button" class="flex size-7 items-center justify-center rounded text-slate-300 hover:bg-white/10 hover:text-white" data-tooltip="Настройки" aria-label="Настройки" @click="inspectorOpen = !inspectorOpen">
               <Settings2 class="size-3.5" />
             </button>
-            <button type="button" class="flex size-7 items-center justify-center rounded text-slate-300 hover:bg-white/10 hover:text-white" title="Показать в Source" @click="openSourcePanel">
+            <button type="button" class="flex size-7 items-center justify-center rounded text-slate-300 hover:bg-white/10 hover:text-white" data-tooltip="Показать в Source" aria-label="Показать в Source" @click="openSourcePanel">
               <Code2 class="size-3.5" />
             </button>
-            <button v-if="selectedNode.id !== props.state.document.rootId" type="button" class="flex size-7 items-center justify-center rounded text-rose-300 hover:bg-rose-500/20 hover:text-rose-200" title="Удалить" @click="removeSelected">
+            <button v-if="selectedNode.id !== props.state.document.rootId" type="button" class="flex size-7 items-center justify-center rounded text-rose-300 hover:bg-rose-500/20 hover:text-rose-200" data-tooltip="Удалить" aria-label="Удалить" @click="removeSelected">
               <Trash2 class="size-3.5" />
             </button>
           </div>

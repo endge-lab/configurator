@@ -74,7 +74,7 @@ const canOpen = computed(() => props.interactive && props.data.documentType !== 
     v-if="isResource"
     class="workflow-resource"
     :class="{ 'is-selected': selected }"
-    :title="data.identity"
+    :data-tooltip="data.identity"
     :style="{ opacity, width: `${data.width ?? 248}px` }"
     :data-workflow-id="data.id"
   >
@@ -116,7 +116,7 @@ const canOpen = computed(() => props.interactive && props.data.documentType !== 
           type="button"
           class="nodrag nopan workflow-node-open"
           :aria-label="t('workspaceWorkflow.openDocument', { name: data.title })"
-          :title="t('workspaceWorkflow.openDocument', { name: data.title })"
+          :data-tooltip="t('workspaceWorkflow.openDocument', { name: data.title })"
           @click.stop="emit('openDocument', data)"
           @dblclick.stop
         >
@@ -124,10 +124,10 @@ const canOpen = computed(() => props.interactive && props.data.documentType !== 
         </button>
       </header>
       <div class="workflow-node-body">
-        <div class="workflow-node-title" :title="data.title">
+        <div class="workflow-node-title" :data-tooltip="data.title">
           {{ data.title }}
         </div>
-        <div class="workflow-node-identity" :title="data.identity">
+        <div class="workflow-node-identity" :data-tooltip="data.identity">
           {{ data.identity }}
         </div>
         <div v-if="data.alias" class="workflow-node-alias">
@@ -141,10 +141,10 @@ const canOpen = computed(() => props.interactive && props.data.documentType !== 
     </div>
     <dl v-if="data.filterView?.fields.length" class="workflow-filter-fields">
       <div v-for="field in data.filterView.fields" :key="field.key" class="workflow-filter-field">
-        <dt :title="field.key">
+        <dt :data-tooltip="field.key">
           {{ field.key }}
         </dt>
-        <dd v-if="field.label" :title="field.label">
+        <dd v-if="field.label" :data-tooltip="field.label">
           {{ field.label }}
         </dd>
       </div>

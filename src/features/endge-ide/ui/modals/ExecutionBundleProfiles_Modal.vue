@@ -545,7 +545,7 @@ const { t } = useI18n()
                 variant="ghost"
                 size="icon-sm"
                 :disabled="!canWrite || isCreating"
-                title="Сохранить текущие настройки"
+                data-tooltip="Сохранить текущие настройки" aria-label="Сохранить текущие настройки"
                 @click="saveCurrent()"
               >
                 <Loader2 v-if="isCreating" class="size-3.5 animate-spin" />
@@ -555,7 +555,7 @@ const { t } = useI18n()
                 variant="ghost"
                 size="icon-sm"
                 :disabled="!selectedProfile?.canManage"
-                title="Удалить профиль"
+                data-tooltip="Удалить профиль" aria-label="Удалить профиль"
                 @click="deleteCandidate = selectedProfile"
               >
                 <Trash2 class="size-3.5" />
@@ -564,7 +564,7 @@ const { t } = useI18n()
                 variant="ghost"
                 size="icon-sm"
                 :disabled="!selectedProfile?.canManage"
-                title="Переименовать профиль"
+                data-tooltip="Переименовать профиль" aria-label="Переименовать профиль"
                 @click="selectedProfile && focusName(selectedProfile)"
               >
                 <Pencil class="size-3.5" />
@@ -735,7 +735,7 @@ const { t } = useI18n()
             :aria-valuemin="PROFILE_LIST_MIN_WIDTH"
             :aria-valuemax="availableProfileListWidth"
             tabindex="0"
-            title="Перетащите для изменения ширины. Двойной клик — ширина по умолчанию."
+            data-tooltip="Перетащите для изменения ширины. Двойной клик — ширина по умолчанию."
             @dblclick="resetProfileListWidth"
             @pointerdown="beginProfileListResize"
             @keydown="resizeProfileListByKeyboard"

@@ -207,13 +207,13 @@ describe('контекст EndgeIDE', () => {
     mocks.claimSelections = { tenant: 'kzn' }
     await context.init({ backendConfig, domainProvider, workspaceRole: 'editor', userIdentity: ' u-7 ' })
 
-    expect(mocks.setCurrentUser).toHaveBeenCalledWith('u-7')
+    expect(mocks.setCurrentUser).toHaveBeenCalledWith('u-7', 'https://backend.test')
     expect(mocks.setSessionIdentityProvider).toHaveBeenCalledOnce()
     const provider = mocks.setSessionIdentityProvider.mock.calls[0][0] as { getCurrentIdentity: () => unknown }
     // Выбор по claims читается в момент вызова: новая session видна без замены provider.
-    expect(provider.getCurrentIdentity()).toEqual({ userId: 'u-7', facetSelections: { tenant: 'kzn' } })
+    expect(provider.getCurrentIdentity()).toEqual({ userId: 'u-7', identityNamespace: 'https://backend.test', facetSelections: { tenant: 'kzn' } })
     mocks.claimSelections = {}
-    expect(provider.getCurrentIdentity()).toEqual({ userId: 'u-7' })
+    expect(provider.getCurrentIdentity()).toEqual({ userId: 'u-7', identityNamespace: 'https://backend.test' })
   })
 
   it('без VITE_ENDGE_FACET_CLAIMS не подписывается на auth session', async () => {

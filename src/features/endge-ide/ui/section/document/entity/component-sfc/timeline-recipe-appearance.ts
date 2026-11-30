@@ -2,11 +2,38 @@ import type { TimelineRecipeFill, TimelineRecipeIconShape } from '@endge/core'
 import type { Component, CSSProperties } from 'vue'
 import { h, render } from 'vue'
 
+export const DEFAULT_TIMELINE_FONT_FAMILY = 'Roboto, sans-serif'
+
 export function colorInputValue(color: string, fallback = '#478acf'): string {
   if (/^#[0-9a-f]{3,4}$/i.test(color)) {
     return `#${[...color.slice(1, 4)].map(char => char + char).join('')}`
   }
   return /^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/i.test(color) ? color.slice(0, 7) : fallback
+}
+
+export function timelineColorAppearance(value: string): { hex: string, opacity: number } {
+  const color = value.trim().toLowerCase()
+  if (color === 'transparent') {
+    return { hex: '#000000', opacity: 0 }
+  }
+  if (/^#[\da-f]{3,8}$/.test(color)) {
+    const digits = color.slice(1)
+    const expanded = digits.length <= 4 ? [...digits].map(digit => digit.repeat(2)).join('') : digits
+    if (expanded.length === 6 || expanded.length === 8) {
+      return { hex: `#${expanded.slice(0, 6)}`, opacity: expanded.length === 8 ? Math.round(Number.parseInt(expanded.slice(6), 16) * 100 / 255) : 100 }
+    }
+  }
+  const rgb = color.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([.\d]+))?\s*\)$/)
+  if (rgb) {
+    const hex = rgb.slice(1, 4).map(value => Math.min(255, Number(value)).toString(16).padStart(2, '0')).join('')
+    return { hex: `#${hex}`, opacity: Math.min(100, Math.round(Number(rgb[4] ?? 1) * 100)) }
+  }
+  return { hex: color === 'white' ? '#ffffff' : '#000000', opacity: 100 }
+}
+
+export function writeTimelineColor(hex: string, opacity: number): string {
+  const alpha = Math.round(opacity * 255 / 100)
+  return alpha === 255 ? hex : `${hex}${alpha.toString(16).padStart(2, '0')}`
 }
 
 export function timelineRecipeFillStyle(fill: TimelineRecipeFill): CSSProperties {

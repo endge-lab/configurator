@@ -4,13 +4,16 @@ import { timelineRecipeTaskPath } from '@endge/core'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import TimelineBindingInput from './TimelineBindingInput.vue'
+import TimelineSelectField from './TimelineSelectField.vue'
 
 const props = defineProps<{
   boundary?: TimelineRecipeBoundary
   instants: string[]
   bindings: Readonly<Record<string, unknown>>
   time?: boolean
+  timeSourceOnly?: boolean
   vertical?: boolean
+  relative?: boolean
   optional?: boolean
   defaultEdge?: 'start' | 'end'
 }>()
@@ -33,6 +36,21 @@ const anchor = computed(() => {
   }
   return 'time-field'
 })
+const timeSources = computed(() => [
+  { value: 'time-start', label: t('timelineEditor.recipes.timeFromStart') },
+  { value: 'time-end', label: t('timelineEditor.recipes.timeFromEnd') },
+  ...(otherInstants.value.length || anchor.value === 'time-field'
+    ? [{ value: 'time-field', label: t('timelineEditor.recipes.timeField') }]
+    : []),
+  { value: 'time-expression', label: t('timelineEditor.recipes.timeExpression') },
+])
+const timeFields = computed(() => {
+  const at = props.boundary
+  const fields = at?.mode === 'time' && !otherInstants.value.includes(at.field)
+    ? [at.field, ...otherInstants.value]
+    : otherInstants.value
+  return fields.map(field => ({ value: field, label: field }))
+})
 const expression = computed(() => {
   const at = props.boundary
   if (at?.offsetExpression) {
@@ -48,14 +66,14 @@ const value = computed(() => {
   if (!at) {
     return ''
   }
-  return expression.value ?? String(at.mode === 'ratio' ? at.offset * 100 : at.mode === 'time' ? at.offset / 60000 : at.offset)
+  return expression.value ?? String(at.mode === 'ratio' ? at.offset * 100 : at.offset)
 })
 const offsetLabel = computed(() => {
   if (props.boundary?.mode === 'ratio') {
     return props.vertical ? t('timelineEditor.recipes.offsetHeightPercent') : t('timelineEditor.recipes.offsetPercent')
   }
   if (props.boundary?.mode === 'time') {
-    return expression.value === undefined ? t('timelineEditor.recipes.offsetMinutes') : t('timelineEditor.recipes.offsetMs')
+    return t('timelineEditor.recipes.offsetMs')
   }
   return t('timelineEditor.recipes.offsetPx')
 })
@@ -120,17 +138,15 @@ function changeOffset(next: string, binding: boolean) {
   }
   const offset = at.mode === 'ratio'
     ? Math.max(0, Math.min(100, number)) / 100
-    : at.mode === 'time' ? Math.round(number * 60000) : number
+    : number
   setOffset(offset)
 }
 
-function toggleOffset() {
+function setTimeField(field: string) {
   const at = props.boundary
-  if (!at) {
-    return
+  if (at?.mode === 'time') {
+    emit('update:boundary', { ...at, field })
   }
-  const numeric = at.mode === 'ratio' ? at.offset * 100 : at.offset
-  setOffset(at.offset, expression.value === undefined ? String(numeric) : undefined)
 }
 
 function changeAnchorExpression(source: string) {
@@ -142,40 +158,50 @@ function changeAnchorExpression(source: string) {
 </script>
 
 <template>
-  <div class="grid min-w-0 gap-2 sm:grid-cols-2">
-    <label class="grid min-w-0 gap-1 text-xs">
+  <div class="grid min-w-0 gap-2" :class="{ 'sm:grid-cols-2': !timeSourceOnly }">
+    <TimelineSelectField
+      v-if="timeSourceOnly" open-above class="w-full @md/settings:w-full"
+      :label="$t('timelineEditor.recipes.anchor')" :model-value="anchor" :options="timeSources"
+      @update:model-value="setAnchor"
+    />
+    <label v-else class="grid min-w-0 gap-1 text-xs">
       {{ $t('timelineEditor.recipes.anchor') }}
       <select class="recipe-select" :value="anchor" @change="setAnchor(read($event))">
         <option v-if="optional" value="">{{ defaultEdge === 'end' ? $t('timelineEditor.recipes.edgeEnd') : $t('timelineEditor.recipes.edgeStart') }}</option>
         <option value="start">{{ vertical ? $t('timelineEditor.recipes.pxFromTop') : $t('timelineEditor.recipes.pxFromStart') }}</option>
         <option value="end">{{ vertical ? $t('timelineEditor.recipes.pxFromBottom') : $t('timelineEditor.recipes.pxFromEnd') }}</option>
-        <option v-if="time || vertical" value="ratio">{{ vertical ? $t('timelineEditor.recipes.relativeHeight') : $t('timelineEditor.recipes.relativeWidth') }}</option>
-        <option v-if="time" value="time-start">{{ $t('timelineEditor.recipes.timeFromStart') }}</option>
-        <option v-if="time" value="time-end">{{ $t('timelineEditor.recipes.timeFromEnd') }}</option>
-        <option v-if="time && (otherInstants.length || anchor === 'time-field')" value="time-field">{{ $t('timelineEditor.recipes.timeField') }}</option>
-        <option v-if="time" value="time-expression">{{ $t('timelineEditor.recipes.timeExpression') }}</option>
+        <option v-if="time || relative" value="ratio">{{ vertical ? $t('timelineEditor.recipes.relativeHeight') : $t('timelineEditor.recipes.relativeWidth') }}</option>
+        <template v-if="time">
+          <option v-for="source in timeSources" :key="source.value" :value="source.value">{{ source.label }}</option>
+        </template>
       </select>
     </label>
-    <div v-if="boundary" class="grid min-w-0 gap-1 text-xs">
+    <div v-if="boundary && !timeSourceOnly" class="grid min-w-0 gap-1 text-xs">
       <span>{{ offsetLabel }}</span>
       <TimelineBindingInput
-        :value="value" :binding="expression !== undefined" :label="offsetLabel" :bindings="bindings"
+        :value="value" :label="offsetLabel" :bindings="bindings"
         scope="timeline-recipe" numeric :expression-example="boundary.mode === 'time' ? '$task.takeoffDurationMinutes * 60000' : undefined"
-        @change="changeOffset" @toggle="toggleOffset"
+        @change="changeOffset"
       />
     </div>
-    <label v-if="boundary?.mode === 'time' && anchor === 'time-field'" class="grid min-w-0 gap-1 text-xs">
-      {{ $t('timelineEditor.recipes.timeField') }}
-      <select class="recipe-select" :value="boundary.field" @change="emit('update:boundary', { ...boundary, field: read($event) })">
-        <option v-if="!otherInstants.includes(boundary.field)" :value="boundary.field">{{ boundary.field }}</option>
-        <option v-for="field in otherInstants" :key="field" :value="field">{{ field }}</option>
-      </select>
-    </label>
+    <template v-if="boundary?.mode === 'time' && anchor === 'time-field'">
+      <TimelineSelectField
+        v-if="timeSourceOnly" open-above class="w-full @md/settings:w-full"
+        :label="$t('timelineEditor.recipes.timeField')" :model-value="boundary.field" :options="timeFields"
+        @update:model-value="setTimeField"
+      />
+      <label v-else class="grid min-w-0 gap-1 text-xs">
+        {{ $t('timelineEditor.recipes.timeField') }}
+        <select class="recipe-select" :value="boundary.field" @change="setTimeField(read($event))">
+          <option v-for="field in timeFields" :key="field.value" :value="field.value">{{ field.label }}</option>
+        </select>
+      </label>
+    </template>
     <div v-if="boundary?.mode === 'time' && boundary.anchorExpression" class="col-span-full grid min-w-0 gap-1 text-xs">
       <span>{{ $t('timelineEditor.recipes.timeExpression') }}</span>
       <TimelineBindingInput
-        :value="boundary.anchorExpression" binding :label="$t('timelineEditor.recipes.timeExpression')" :bindings="bindings"
-        scope="timeline-recipe" expression-example="$task.startTime" @change="changeAnchorExpression" @toggle="setAnchor('time-start')"
+        :value="boundary.anchorExpression" always-bound :label="$t('timelineEditor.recipes.timeExpression')" :bindings="bindings"
+        scope="timeline-recipe" expression-example="$task.startTime" @change="changeAnchorExpression"
       />
     </div>
   </div>
@@ -185,10 +211,10 @@ function changeAnchorExpression(source: string) {
 .recipe-select {
   min-width: 0;
   height: 2rem;
-  padding-inline: .5rem;
+  padding-inline-start: .5rem;
   border: 1px solid var(--border);
   border-radius: .375rem;
-  background: var(--background);
+  background-color: var(--background);
   color: inherit;
 }
 </style>

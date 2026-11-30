@@ -288,23 +288,23 @@ function openDocument(data: WorkflowNodeData): void {
           size="icon"
           :aria-label="t('workspaceWorkflow.select')"
           :aria-pressed="selectionMode"
-          :title="t('workspaceWorkflow.selectHint')"
+          :data-tooltip="t('workspaceWorkflow.selectHint')"
           @click="selectionMode = !selectionMode"
         >
           <SquareDashedMousePointer class="size-4" />
         </Button>
         <span class="my-1 h-px w-4 bg-border" />
-        <Button variant="ghost" size="icon" :aria-label="t('workspaceWorkflow.zoomOut')" :title="t('workspaceWorkflow.zoomOut')" @click="zoom('out')">
+        <Button variant="ghost" size="icon" :aria-label="t('workspaceWorkflow.zoomOut')" :data-tooltip="t('workspaceWorkflow.zoomOut')" @click="zoom('out')">
           <Minus class="size-4" />
         </Button>
-        <Button variant="ghost" size="icon" :aria-label="t('workspaceWorkflow.zoomIn')" :title="t('workspaceWorkflow.zoomIn')" @click="zoom('in')">
+        <Button variant="ghost" size="icon" :aria-label="t('workspaceWorkflow.zoomIn')" :data-tooltip="t('workspaceWorkflow.zoomIn')" @click="zoom('in')">
           <Plus class="size-4" />
         </Button>
         <span class="my-1 h-px w-4 bg-border" />
-        <Button variant="ghost" size="icon" :aria-label="t('workspaceWorkflow.fit')" :title="t('workspaceWorkflow.fit')" @click="fit">
+        <Button variant="ghost" size="icon" :aria-label="t('workspaceWorkflow.fit')" :data-tooltip="t('workspaceWorkflow.fit')" @click="fit">
           <Maximize class="size-4" />
         </Button>
-        <Button v-if="!observingRuntime" variant="ghost" size="icon" :disabled="Endge.mode === 'debugger' || !workflow.layoutEditable" :aria-label="t('workspaceWorkflow.arrange')" :title="t('workspaceWorkflow.arrange')" @click="arrange">
+        <Button v-if="!observingRuntime" variant="ghost" size="icon" :disabled="Endge.mode === 'debugger' || !workflow.layoutEditable" :aria-label="t('workspaceWorkflow.arrange')" :data-tooltip="t('workspaceWorkflow.arrange')" @click="arrange">
           <LayoutGrid class="size-4" />
         </Button>
       </div>

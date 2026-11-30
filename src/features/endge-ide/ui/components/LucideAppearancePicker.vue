@@ -13,6 +13,9 @@ const props = defineProps<{
   color: string
   disabled?: boolean
   iconOnly?: boolean
+  compact?: boolean
+  openAbove?: boolean
+  hideCatalog?: boolean
   triggerLabel?: string
 }>()
 const emit = defineEmits<{
@@ -61,7 +64,7 @@ function chooseIcon(name: string): void {
   if (icon) {
     emit('choose', name, icon)
   }
-  if (props.iconOnly) {
+  if (props.iconOnly && !props.compact) {
     open.value = false
   }
 }
@@ -145,8 +148,15 @@ function hexToHsv(value: string): { h: number, s: number, v: number } | null {
 <template>
   <PopoverRoot v-model:open="open">
     <PopoverTrigger as-child>
-      <Button type="button" variant="outline" class="justify-start gap-2" :class="triggerLabel ? 'h-7' : 'h-10 w-full'" :disabled="disabled">
-        <template v-if="triggerLabel">
+      <Button
+        type="button" :variant="compact ? 'ghost' : 'outline'" :disabled="disabled"
+        :class="compact ? 'size-8 p-0' : ['justify-start gap-2', triggerLabel ? 'h-7' : 'h-10 w-full']"
+        :aria-label="compact ? triggerLabel : undefined" :data-tooltip="compact ? triggerLabel : undefined"
+      >
+        <slot v-if="compact" name="preview">
+          <component :is="selectedIcon" class="size-4" :style="{ color }" aria-hidden="true" />
+        </slot>
+        <template v-else-if="triggerLabel">
           <Plus class="size-3.5" aria-hidden="true" />
           <span class="text-xs">{{ triggerLabel }}</span>
         </template>
@@ -158,21 +168,34 @@ function hexToHsv(value: string): { h: number, s: number, v: number } | null {
       </Button>
     </PopoverTrigger>
     <PopoverPortal>
-      <PopoverContent align="start" :side-offset="8" class="z-[9999] w-[min(38rem,calc(100vw-2rem))] rounded-lg border bg-background p-3 shadow-md outline-none">
-        <div class="grid gap-3" :class="iconOnly ? 'grid-cols-1' : 'min-h-80 grid-cols-[minmax(0,1fr)_2.75rem]'">
+      <PopoverContent
+        :side="openAbove ? 'top' : 'bottom'" :side-flip="!openAbove" :align-flip="!openAbove"
+        align="start" :side-offset="8"
+        class="z-[10000] grid rounded-lg border shadow-md outline-none"
+        :class="[
+          compact || openAbove ? 'max-h-[var(--reka-popover-content-available-height)] overflow-y-auto overscroll-contain' : '',
+          compact
+            ? 'w-[min(20rem,calc(100vw-1rem))] gap-2 bg-popover p-2.5 text-popover-foreground'
+            : 'w-[min(38rem,calc(100vw-2rem))] gap-3 bg-background p-3',
+        ]"
+      >
+        <slot name="header" />
+        <div v-if="!hideCatalog" class="grid gap-3" :class="iconOnly ? 'grid-cols-1' : 'min-h-80 grid-cols-[minmax(0,1fr)_2.75rem]'">
           <div class="flex min-w-0 flex-col gap-2">
             <div class="relative">
               <Search class="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input v-model="query" class="h-8 pl-8 text-xs" placeholder="Поиск по Lucide name / identity" />
+              <Input v-model="query" class="h-8 pl-8 text-xs" :placeholder="$t('facets.iconSearch')" :aria-label="$t('facets.iconSearch')" />
             </div>
-            <div class="grid max-h-72 grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-1 overflow-y-auto pr-1">
+            <div class="grid grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-1 overflow-y-auto pr-1" :class="compact ? 'max-h-44' : 'max-h-72'">
               <button
                 v-for="([name, iconComponent]) in filteredIcons"
                 :key="name"
                 type="button"
                 class="flex size-9 items-center justify-center rounded border transition-colors hover:bg-accent"
                 :class="name === icon ? 'border-primary bg-primary/10' : 'border-transparent'"
-                :title="name"
+                :data-tooltip="name"
+                :aria-label="name"
+                :aria-pressed="name === icon"
                 @click="chooseIcon(name)"
               >
                 <component :is="iconComponent" class="size-4" :style="{ color }" />
@@ -198,7 +221,7 @@ function hexToHsv(value: string): { h: number, s: number, v: number } | null {
                   class="size-9 shrink-0"
                   :aria-label="$t('facets.advancedColor')"
                   :aria-pressed="advanced"
-                  :title="$t('facets.advancedColor')"
+                  :data-tooltip="$t('facets.advancedColor')"
                 >
                   <Palette class="size-4" />
                 </Button>
@@ -235,6 +258,7 @@ function hexToHsv(value: string): { h: number, s: number, v: number } | null {
             </PopoverRoot>
           </div>
         </div>
+        <slot name="footer" />
       </PopoverContent>
     </PopoverPortal>
   </PopoverRoot>

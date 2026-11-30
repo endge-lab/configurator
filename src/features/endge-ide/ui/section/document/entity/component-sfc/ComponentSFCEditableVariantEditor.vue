@@ -242,7 +242,7 @@ function sourceValue(value: { kind: 'boolean', value: boolean } | { kind: 'liter
         </p>
       </div>
 
-      <TooltipProvider :delay-duration="120">
+      <TooltipProvider>
         <div class="editor-control inline-flex items-center rounded-md border border-border/70 p-0.5" role="group" aria-label="Тип редактора">
           <Tooltip>
             <TooltipTrigger as-child>
@@ -308,7 +308,7 @@ function sourceValue(value: { kind: 'boolean', value: boolean } | { kind: 'liter
                   {{ $t('uiText.sourceda13add2') }}
                 </Badge>
               </div>
-              <div class="mt-0.5 truncate font-mono text-[10px] text-muted-foreground" :title="field.type">
+              <div class="mt-0.5 truncate font-mono text-[10px] text-muted-foreground" :data-tooltip="field.type">
                 {{ field.type }}
               </div>
             </div>

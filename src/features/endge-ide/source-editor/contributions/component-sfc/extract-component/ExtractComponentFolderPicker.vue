@@ -93,7 +93,7 @@ function select(value: string | null): void {
             <Check v-if="modelValue === option.id" class="size-3.5 text-primary" />
           </span>
           <Folder class="size-4 shrink-0 text-amber-500" />
-          <span class="min-w-0 truncate" :title="option.path">{{ query ? option.path : option.name }}</span>
+          <span class="min-w-0 truncate" :data-tooltip="option.path">{{ query ? option.path : option.name }}</span>
         </button>
 
         <div v-if="query && !filteredOptions.length" class="px-4 py-6 text-center text-xs text-muted-foreground">

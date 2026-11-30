@@ -29,7 +29,7 @@ async function resolve(conflict: typeof conflicts.value[number], action: 'retry'
 <template>
   <Popover v-if="visible" v-model:open="open">
     <PopoverTrigger>
-      <Button variant="ghost" size="icon" class="size-7" :aria-label="t('userSettings.syncTitle')" :title="t('userSettings.syncTitle')" :aria-expanded="open" @click="open = !open">
+      <Button variant="ghost" size="icon" class="size-7" :aria-label="t('userSettings.syncTitle')" :data-tooltip="t('userSettings.syncTitle')" :aria-expanded="open" @click="open = !open">
         <CloudAlert v-if="status.error || conflicts.length" class="size-4 text-destructive" />
         <CloudUpload v-else class="size-4" />
       </Button>

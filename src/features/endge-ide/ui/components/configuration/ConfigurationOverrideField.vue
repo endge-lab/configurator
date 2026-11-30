@@ -32,7 +32,7 @@ const contributionOnly = inject<Ref<boolean>>('endge-configuration-contribution-
         variant="ghost"
         size="icon"
         class="size-8"
-        :title="overridden ? 'Вернуть наследование' : 'Переопределить значение'"
+        :data-tooltip="overridden ? 'Вернуть наследование' : 'Переопределить значение'" :aria-label="overridden ? 'Вернуть наследование' : 'Переопределить значение'"
         @click="overridden ? emit('reset') : emit('enable')"
       >
         <RotateCcw v-if="overridden" class="size-4" />

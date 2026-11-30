@@ -47,7 +47,7 @@ async function copyIdentity(): Promise<void> {
       :model-value="identityText"
       @update:model-value="emit('update:modelValue', String($event ?? ''))"
     />
-    <TooltipProvider :delay-duration="200">
+    <TooltipProvider>
       <Tooltip>
         <TooltipTrigger as-child>
           <Button

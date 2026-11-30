@@ -242,7 +242,7 @@ onBeforeUnmount(closeContextMenu)
 <template>
   <div class="flex h-full min-h-0 flex-col bg-background">
     <div class="flex h-9 shrink-0 items-center justify-between border-b px-1.5">
-      <TooltipProvider :delay-duration="150">
+      <TooltipProvider>
         <div class="flex items-center">
           <Tooltip>
             <TooltipTrigger as-child>

@@ -460,7 +460,7 @@ function resetDrag(): void {
       class="grid min-h-[20rem] min-w-0 transition-[grid-template-columns] xl:grid-cols-[minmax(0,1fr)_auto]"
     >
       <div class="flex min-w-0 items-start justify-center overflow-x-auto bg-muted/10 px-16 py-8 shadow-inner">
-        <TooltipProvider :delay-duration="120">
+        <TooltipProvider>
           <div class="w-full max-w-sm rounded-lg border border-border/80 bg-popover py-1 text-popover-foreground shadow-xl shadow-black/10">
             <div v-if="!menu.items.length && !creatingItem" class="px-4 py-8 text-center">
               <SquareMenu class="mx-auto size-7 text-muted-foreground/60" />

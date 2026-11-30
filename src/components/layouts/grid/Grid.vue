@@ -215,7 +215,7 @@ function handleGlobalDrop(event: DragEvent) {
 </script>
 
 <template>
-  <TooltipProvider :delay-duration="300">
+  <TooltipProvider>
     <div
       class="h-screen w-screen flex flex-col bg-muted overflow-hidden"
       @dragover="handleGlobalDragOver"

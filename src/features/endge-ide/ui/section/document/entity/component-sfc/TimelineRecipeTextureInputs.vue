@@ -1,9 +1,14 @@
 <script setup lang="ts">
 import type { TimelineRecipeTexture } from '@endge/core'
-import { Input } from '@/components/ui/input'
+import type { TimelineVisualFields } from './timeline-visual-field'
 import { colorInputValue } from './timeline-recipe-appearance'
+import TimelineColorField from './TimelineColorField.vue'
+import TimelineNumberField from './TimelineNumberField.vue'
 
-const props = defineProps<{ fill: TimelineRecipeTexture }>()
+const props = defineProps<{
+  fill: TimelineRecipeTexture
+  fields?: TimelineVisualFields<'fillFirst' | 'fillSecond' | 'fillAngle' | 'stripeWidth'>
+}>()
 const emit = defineEmits<{ update: [fill: TimelineRecipeTexture] }>()
 
 function changeColor(which: 'first' | 'second', value: string | number) {
@@ -25,22 +30,32 @@ function changeNumber(key: 'angle' | 'width', value: string | number) {
 </script>
 
 <template>
-  <div class="grid grid-cols-2 gap-2">
-    <label class="grid gap-1 text-xs">
-      {{ fill.type === 'stripe' ? $t('timelineEditor.recipes.fillColor') : $t('timelineEditor.recipes.gradientFrom') }}
-      <Input type="color" class="h-8 p-1" :model-value="colorInputValue(fill.type === 'stripe' ? fill.background : fill.from)" @update:model-value="changeColor('first', $event)" />
-    </label>
-    <label class="grid gap-1 text-xs">
-      {{ fill.type === 'stripe' ? $t('timelineEditor.recipes.stripeColor') : $t('timelineEditor.recipes.gradientTo') }}
-      <Input type="color" class="h-8 p-1" :model-value="colorInputValue(fill.type === 'stripe' ? fill.color : fill.to, '#ffffff')" @update:model-value="changeColor('second', $event)" />
-    </label>
-    <label class="grid gap-1 text-xs">
-      {{ $t('timelineEditor.recipes.fillAngle') }}
-      <Input type="number" class="h-8" :model-value="fill.angle" @update:model-value="changeNumber('angle', $event)" />
-    </label>
-    <label v-if="fill.type === 'stripe'" class="grid gap-1 text-xs">
-      {{ $t('timelineEditor.recipes.stripeWidth') }}
-      <Input type="number" class="h-8" min="1" max="16" :model-value="fill.width" @update:model-value="changeNumber('width', $event)" />
-    </label>
+  <div class="grid min-w-0 grid-cols-2 gap-x-2 gap-y-1.5">
+    <div class="grid min-w-0 gap-1 text-xs text-muted-foreground">
+      <span>{{ fill.type === 'stripe' ? $t('timelineEditor.recipes.fillColor') : $t('timelineEditor.recipes.gradientFrom') }}</span>
+      <TimelineColorField
+        :binding="fields?.('fillFirst')" :model-value="colorInputValue(fill.type === 'stripe' ? fill.background : fill.from)"
+        :swatch="fill.type === 'stripe' ? fill.background : fill.from"
+        :label="fill.type === 'stripe' ? $t('timelineEditor.recipes.fillColor') : $t('timelineEditor.recipes.gradientFrom')"
+        @change="changeColor('first', $event)"
+      />
+    </div>
+    <div class="grid min-w-0 gap-1 text-xs text-muted-foreground">
+      <span>{{ fill.type === 'stripe' ? $t('timelineEditor.recipes.stripeColor') : $t('timelineEditor.recipes.gradientTo') }}</span>
+      <TimelineColorField
+        :binding="fields?.('fillSecond')" :model-value="colorInputValue(fill.type === 'stripe' ? fill.color : fill.to, '#ffffff')"
+        :swatch="fill.type === 'stripe' ? fill.color : fill.to"
+        :label="fill.type === 'stripe' ? $t('timelineEditor.recipes.stripeColor') : $t('timelineEditor.recipes.gradientTo')"
+        @change="changeColor('second', $event)"
+      />
+    </div>
+    <div class="grid min-w-0 gap-1 text-xs text-muted-foreground">
+      <span>{{ $t('timelineEditor.recipes.angle') }}</span>
+      <TimelineNumberField :binding="fields?.('fillAngle')" unit="°" :label="$t('timelineEditor.recipes.fillAngle')" :model-value="fill.angle" @commit="$event !== null && changeNumber('angle', $event)" />
+    </div>
+    <div v-if="fill.type === 'stripe'" class="grid min-w-0 gap-1 text-xs text-muted-foreground">
+      <span>{{ $t('timelineEditor.recipes.stripeWidthShort') }}</span>
+      <TimelineNumberField :binding="fields?.('stripeWidth')" unit="px" min="1" max="16" :label="$t('timelineEditor.recipes.stripeWidth')" :model-value="fill.width" @commit="$event !== null && changeNumber('width', $event)" />
+    </div>
   </div>
 </template>

@@ -45,7 +45,7 @@ async function copyDocumentId(): Promise<void> {
         class="font-mono"
         disabled
       />
-      <TooltipProvider :delay-duration="200">
+      <TooltipProvider>
         <Tooltip>
           <TooltipTrigger as-child>
             <Button

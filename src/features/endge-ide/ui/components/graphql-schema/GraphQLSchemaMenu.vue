@@ -136,7 +136,7 @@ async function removeSchema(): Promise<void> {
           size="icon"
           class="relative h-7 w-7"
           :aria-label="t('endgeIde.graphqlSchema.trigger')"
-          :title="statusText"
+          :data-tooltip="statusText"
           data-testid="graphql-schema-menu-trigger"
         >
           <Loader2 v-if="loading" class="size-4 animate-spin" />
@@ -150,7 +150,7 @@ async function removeSchema(): Promise<void> {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" class="w-72">
         <DropdownMenuLabel class="space-y-0.5">
-          <div class="truncate text-sm" :title="statusText">
+          <div class="truncate text-sm" :data-tooltip="statusText">
             {{ statusText }}
           </div>
           <div v-if="detailsText" class="text-xs font-normal text-muted-foreground">

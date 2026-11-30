@@ -440,7 +440,7 @@ function diagnosticLocation(diagnostic: { sourcePath?: string, start?: number, e
           variant="outline"
           size="icon"
           class="shrink-0 h-9 w-9"
-          title="Подставить пример в редактор"
+          data-tooltip="Подставить пример в редактор" aria-label="Подставить пример в редактор"
           :disabled="!selectedDemoId"
           @click="insertDemo"
         >

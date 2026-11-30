@@ -42,7 +42,7 @@ function logAst(): void {
 
 <template>
   <div class="pointer-events-none absolute right-3 top-1 z-20 flex items-center justify-end gap-2">
-    <TooltipProvider :delay-duration="120">
+    <TooltipProvider>
       <div
         role="group"
         aria-label="Видимые панели UI-редактора"

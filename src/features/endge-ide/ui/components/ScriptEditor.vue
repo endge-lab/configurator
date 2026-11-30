@@ -27,6 +27,7 @@ const props = withDefaults(
     readOnly?: boolean
     extensions?: readonly ScriptEditorExtension[]
     viewStateKey?: string
+    trackCursor?: boolean
   }>(),
   {
     language: 'typescript',
@@ -42,12 +43,14 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: string): void
   (e: 'blur'): void
   (e: 'format'): void
+  (e: 'cursorOffset', offset: number | null): void
 }>()
 
 const ui = useUI()
 const container = ref<HTMLDivElement | null>(null)
 const viewState = usePersistedMonacoViewState(`monaco.${props.viewStateKey}`)
 let editor: monaco.editor.IStandaloneCodeEditor | null = null
+let cursorListener: monaco.IDisposable | undefined
 let extensionDisposables: monaco.IDisposable[] = []
 
 const editorMinHeight = computed(() => {
@@ -105,6 +108,26 @@ function focusOffset(offset: number): void {
 
 defineExpose({ focusOffset, formatDocument })
 
+function reportCursor(): void {
+  const position = editor?.getPosition()
+  const model = editor?.getModel()
+  emit('cursorOffset', position && model ? model.getOffsetAt(position) : null)
+}
+
+function updateCursorTracking(): void {
+  cursorListener?.dispose()
+  cursorListener = undefined
+  if (editor && props.trackCursor) {
+    cursorListener = editor.onDidChangeCursorPosition(reportCursor)
+    reportCursor()
+  }
+  else {
+    emit('cursorOffset', null)
+  }
+}
+
+watch(() => props.trackCursor, updateCursorTracking)
+
 onMounted(() => {
   if (container.value) {
     editor = monaco.editor.create(container.value, {
@@ -130,10 +153,16 @@ onMounted(() => {
       wordWrap: 'on',
     })
     viewState.attach(editor)
+    if (props.trackCursor) {
+      updateCursorTracking()
+    }
     editor.onDidAttemptReadOnlyEdit(warnDebuggerEditAttempt)
 
     editor.onDidChangeModelContent(() => {
       emit('update:modelValue', editor!.getValue())
+      if (cursorListener) {
+        reportCursor()
+      }
     })
 
     editor.onDidBlurEditorText(() => {
@@ -192,6 +221,7 @@ watch(
 )
 
 onBeforeUnmount(() => {
+  cursorListener?.dispose()
   viewState.detach()
   extensionDisposables.forEach(disposable => disposable.dispose())
   extensionDisposables = []

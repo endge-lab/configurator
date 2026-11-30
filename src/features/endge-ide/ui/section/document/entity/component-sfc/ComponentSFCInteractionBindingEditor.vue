@@ -40,6 +40,7 @@ const props = withDefaults(defineProps<{
   condition?: ComponentSFCInteractionKeyboardCondition | null
   events?: readonly ComponentSFCIntrinsicEventDefinition[]
   recordingMode?: RecordingMode
+  hideEventFlags?: boolean
   disabled?: boolean
 }>(), {
   mode: 'trigger',
@@ -639,7 +640,7 @@ function splitList(value: string): string[] {
         type="button"
         class="editor-control flex min-h-9 min-w-0 items-center gap-2 rounded-md border border-border/70 px-2 text-left hover:border-primary/45 disabled:cursor-not-allowed disabled:opacity-60"
         :disabled="!canRecord"
-        :title="canRecord ? 'Записать комбинацию' : 'Для неизвестного события доступно только ручное редактирование'"
+        :data-tooltip="canRecord ? 'Записать комбинацию' : 'Для неизвестного события доступно только ручное редактирование'" :aria-label="canRecord ? 'Записать комбинацию' : 'Для неизвестного события доступно только ручное редактирование'"
         @click="startRecording"
       >
         <span class="flex min-w-0 flex-1 flex-wrap items-center gap-1">
@@ -718,9 +719,9 @@ function splitList(value: string): string[] {
           </Button>
         </div>
 
-        <TooltipProvider :delay-duration="160">
+        <TooltipProvider>
           <details class="rounded-md border border-border/60 px-3 py-2">
-            <summary class="cursor-pointer text-xs font-medium text-muted-foreground" title="Ручная настройка точных условий события">
+            <summary class="cursor-pointer text-xs font-medium text-muted-foreground" data-tooltip="Ручная настройка точных условий события">
               {{ $t('uiText.advancedConditionsc53a2d87') }}{{ advancedCount ? ` · ${advancedCount}` : undefined }}
             </summary>
             <div class="mt-3 space-y-3">
@@ -903,7 +904,7 @@ function splitList(value: string): string[] {
                   </div>
                 </div>
 
-                <div class="space-y-1.5">
+                <div v-if="!hideEventFlags" class="space-y-1.5">
                   <Tooltip>
                     <TooltipTrigger as-child>
                       <Label class="w-fit cursor-help font-mono text-xs">{{ $t('uiText.flagsc16186ba') }}</Label>

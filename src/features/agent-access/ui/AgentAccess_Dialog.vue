@@ -440,7 +440,7 @@ async function revoke(token: AgentAccessToken): Promise<void> {
                 <label
                   class="flex items-start gap-2 text-sm"
                   :class="scope !== 'write' || !canCommit ? 'opacity-50' : ''"
-                  :title="canCommit ? undefined : t('agentAccess.form.commitUnavailable')"
+                  :data-tooltip="canCommit ? undefined : t('agentAccess.form.commitUnavailable')"
                   data-testid="agent-access-commit"
                 >
                   <Checkbox
@@ -556,7 +556,7 @@ async function revoke(token: AgentAccessToken): Promise<void> {
                   variant="outline"
                   class="size-9 shrink-0"
                   :aria-label="tokenVisible ? t('agentAccess.result.hide') : t('agentAccess.result.show')"
-                  :title="tokenVisible ? t('agentAccess.result.hide') : t('agentAccess.result.show')"
+                  :data-tooltip="tokenVisible ? t('agentAccess.result.hide') : t('agentAccess.result.show')"
                   @click="tokenVisible = !tokenVisible"
                 >
                   <EyeOff v-if="tokenVisible" class="size-4" />

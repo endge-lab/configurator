@@ -23,7 +23,7 @@ onErrorCaptured(() => {
         type="button"
         class="relative ml-2 inline-flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-md border border-transparent bg-transparent px-1.5 text-muted-foreground transition-colors hover:border-border hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         :aria-label="t('configuratorPresence.button', { count })"
-        :title="t('configuratorPresence.button', { count })"
+        :data-tooltip="t('configuratorPresence.button', { count })"
       >
         <UsersRound class="size-4 shrink-0" aria-hidden="true" />
         <span v-if="count" class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary/10 px-1 text-[10px] leading-none font-medium text-primary tabular-nums" aria-hidden="true">{{ count }}</span>
@@ -42,7 +42,7 @@ onErrorCaptured(() => {
             </AvatarFallback>
           </Avatar>
           <div class="min-w-0 flex-1">
-            <div class="truncate text-sm" :title="connection.displayName">
+            <div class="truncate text-sm" :data-tooltip="connection.displayName">
               {{ connection.displayName || t('configuratorPresence.unknownUser') }}
             </div>
             <div class="truncate text-xs text-muted-foreground">

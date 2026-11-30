@@ -29,6 +29,7 @@ import {
 import { EndgeIDE } from '@/features/endge-ide/EndgeIDE'
 import { createEditorDiagnosticsEntityRef } from '@/features/endge-ide/services/diagnostics/editor-diagnostics-entity-ref'
 import { compilePreviewSource } from '@/features/endge-ide/services/source-preview/compile-preview-source'
+import { useDiagnosticSourceLocation } from '@/features/endge-ide/tools/source-editor/use-diagnostic-source-location'
 import EntityProblemsPanel from '@/features/endge-ide/ui/components/diagnostics/EntityProblemsPanel.vue'
 import DocumentGeneralSettingsPanel from '@/features/endge-ide/ui/components/DocumentGeneralSettingsPanel.vue'
 import FilterSourceEditor from '@/features/endge-ide/ui/components/FilterSourceEditor.vue'
@@ -102,6 +103,8 @@ async function openSourceAt(offset: number): Promise<void> {
   await nextTick()
   sourceEditorRef.value?.focusOffset(offset)
 }
+
+useDiagnosticSourceLocation(kind => kind === FilterType.DefaultFilter, editor, openSourceAt)
 
 function updateOutputState(value: FilterOutputState): void {
   outputState.value = value

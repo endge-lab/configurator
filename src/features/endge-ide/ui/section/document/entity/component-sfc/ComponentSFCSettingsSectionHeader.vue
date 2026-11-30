@@ -15,7 +15,7 @@ defineProps<{
       {{ label }}
     </h2>
 
-    <TooltipProvider :delay-duration="120">
+    <TooltipProvider>
       <Tooltip>
         <TooltipTrigger as-child>
           <button

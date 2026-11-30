@@ -17,7 +17,7 @@ const { t } = useI18n()
         size="icon-sm"
         variant="ghost"
         :aria-label="t('moduleCatalog.versionDetails', { version: manifest.version })"
-        :title="t('moduleCatalog.versionDetails', { version: manifest.version })"
+        :data-tooltip="t('moduleCatalog.versionDetails', { version: manifest.version })"
       >
         <FileText aria-hidden="true" />
       </Button>
@@ -106,7 +106,7 @@ const { t } = useI18n()
 
       <DialogFooter class="flex-row justify-end">
         <Button as-child size="icon-sm" variant="outline">
-          <a :href="archiveUrl" download :aria-label="t('moduleCatalog.download')" :title="t('moduleCatalog.download')">
+          <a :href="archiveUrl" download :aria-label="t('moduleCatalog.download')" :data-tooltip="t('moduleCatalog.download')">
             <Download aria-hidden="true" />
           </a>
         </Button>

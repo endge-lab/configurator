@@ -149,7 +149,7 @@ function label(slotId: string): string {
                     type="button"
                     class="inline-flex h-6 w-6 items-center justify-center rounded border border-border bg-muted/40 hover:bg-muted/70"
                     :aria-label="blockTitle(b)"
-                    :title="blockTooltip(b)"
+                    :data-tooltip="blockTooltip(b)"
                     data-testid="template-preview-block-trigger"
                   >
                     <DocumentIcon

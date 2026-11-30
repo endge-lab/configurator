@@ -125,7 +125,7 @@ async function reloadDomain(): Promise<void> {
         type="button"
         class="inline-flex items-center rounded-md px-1.5 py-0.5 transition hover:bg-muted/90 disabled:cursor-wait disabled:opacity-50"
         :disabled="context.isSwitching()"
-        title="Полностью перезагрузить домен с сервера и перекомпилировать"
+        data-tooltip="Полностью перезагрузить домен с сервера и перекомпилировать"
         aria-label="Полностью перезагрузить домен"
         @click="reloadDomain"
       >

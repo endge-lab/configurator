@@ -228,7 +228,7 @@ function message(error: unknown): string {
             </div>
           </div>
           <div class="flex items-center gap-1">
-            <Button v-if="facet.deletedAt == null" size="icon" variant="ghost" class="size-8" title="Изменить" @click="openEdit(facet)">
+            <Button v-if="facet.deletedAt == null" size="icon" variant="ghost" class="size-8" data-tooltip="Изменить" aria-label="Изменить" @click="openEdit(facet)">
               <Pencil class="size-4" />
             </Button>
             <Button
@@ -237,7 +237,7 @@ function message(error: unknown): string {
               variant="ghost"
               class="size-8 text-destructive"
               :disabled="facet.documentCount > 0"
-              :title="facet.documentCount > 0 ? `Сначала удалите ${facet.documentCount} активных документов` : 'Удалить фасет'"
+              :data-tooltip="facet.documentCount > 0 ? `Сначала удалите ${facet.documentCount} активных документов` : 'Удалить фасет'" :aria-label="facet.documentCount > 0 ? `Сначала удалите ${facet.documentCount} активных документов` : 'Удалить фасет'"
               @click="deleteFacet(facet)"
             >
               <Trash2 class="size-4" />

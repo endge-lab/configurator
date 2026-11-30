@@ -76,7 +76,7 @@ onBeforeUnmount(() => {
         variant="ghost"
         size="icon"
         class="size-7"
-        title="Restart runtime preview"
+        data-tooltip="Restart runtime preview" aria-label="Restart runtime preview"
         :disabled="session.status.value === 'preparing'"
         @click="restart"
       >

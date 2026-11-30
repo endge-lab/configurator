@@ -25,10 +25,10 @@ const emit = defineEmits<{
       <ListTree class="size-3.5 text-sky-400" />
       <span>{{ $t('uiText.sfcHierarchy466e1afd') }}</span>
       <span class="sfc-tree-panel__count">{{ roots.length }}</span>
-      <button v-if="pinnedId" type="button" title="Снять фиксацию" @click="emit('unpin')">
+      <button v-if="pinnedId" type="button" data-tooltip="Снять фиксацию" aria-label="Снять фиксацию" @click="emit('unpin')">
         <PinOff class="size-3.5" />
       </button>
-      <button type="button" title="Закрыть дерево" @click="emit('close')">
+      <button type="button" data-tooltip="Закрыть дерево" aria-label="Закрыть дерево" @click="emit('close')">
         <X class="size-3.5" />
       </button>
     </header>

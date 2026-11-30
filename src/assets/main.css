@@ -67,6 +67,7 @@
 }
 
 :root {
+  --native-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23475569' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --editor-surface: var(--background);
   --editor-panel: var(--card);
   --editor-type-reference: #005cf1;
@@ -82,6 +83,7 @@
 }
 
 .dark {
+  --native-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23cbd5e1' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --editor-surface: #292D3E;
   --editor-panel: var(--card);
   --editor-control: var(--muted);
@@ -192,6 +194,25 @@ body:not(.select-none) .endge-editor-surface :where(
 
 div[data-slot='dialog-overlay'] {
   background: rgba(0, 0, 0, 0.18) !important;
+}
+
+/* Keep native list boxes and single-choice dropdowns on their respective controls. */
+select:where(:not([multiple], [size]:not([size='0'], [size='1']))) {
+  appearance: none;
+  padding-inline-end: 2.125rem;
+  background-image: var(--native-select-chevron);
+  background-position: right .75rem center;
+  background-repeat: no-repeat;
+  background-size: .875rem;
+
+  &:dir(rtl) {
+    background-position: left .75rem center;
+  }
+
+  @media (forced-colors: active) {
+    appearance: auto;
+    background-image: none;
+  }
 }
 
 button {

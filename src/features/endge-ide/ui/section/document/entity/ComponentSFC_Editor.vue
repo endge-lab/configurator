@@ -192,7 +192,7 @@ const sourceEditorExtensions = [
 ]
 
 watch(() => hasTableVisual.value || timelineProjection.value != null, (supported) => {
-  if (supported && activeTab.value === 'general') {
+  if (hasTableVisual.value && activeTab.value === 'general') {
     activeTab.value = 'visual'
     return
   }
@@ -519,7 +519,7 @@ async function launchPreview(): Promise<void> {
       :source="editor.source"
       :identity="editor.identity"
       :projection="timelineProjection"
-      :recipe-toolbar-host="timelineToolbarHost"
+      :toolbar-host="timelineToolbarHost"
       @update:source="updateVisualSource"
       @open-source="openSourceAt"
     />
@@ -609,7 +609,7 @@ async function launchPreview(): Promise<void> {
 </template>
 
 <style scoped>
-/* The document toolbar has no left action when the recipe controls occupy its right slot. */
+/* Give Timeline actions room in the document toolbar on narrow screens. */
 @media (max-width: 640px) {
   :deep(.source-document-editor-shell__header:has(.timeline-toolbar-host > *)) {
     grid-template-columns: minmax(0, 1fr) auto;

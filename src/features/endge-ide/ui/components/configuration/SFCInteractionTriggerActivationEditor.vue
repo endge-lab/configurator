@@ -249,7 +249,7 @@ function clone<T>(value: T): T {
       <span v-else>{{ $t('diagnostics.hotkeys.press') }}</span>
     </div>
     <template v-else>
-      <kbd v-if="compactValue" :title="compactValue" class="max-w-44 truncate rounded border bg-muted px-1.5 py-0.5 font-mono text-xs">
+      <kbd v-if="compactValue" :data-tooltip="compactValue" class="max-w-44 truncate rounded border bg-muted px-1.5 py-0.5 font-mono text-xs">
         {{ compactValue }}
       </kbd>
       <Button
@@ -258,7 +258,7 @@ function clone<T>(value: T): T {
         size="sm"
         class="h-8 shrink-0"
         :aria-label="`${compactLabel}: ${$t('diagnostics.hotkeys.record')}`"
-        :title="$t('diagnostics.hotkeys.record')"
+        :data-tooltip="$t('diagnostics.hotkeys.record')"
         :disabled="disabled"
         @click="startRecording"
       >
@@ -272,7 +272,7 @@ function clone<T>(value: T): T {
         size="icon"
         class="size-8 shrink-0"
         :aria-label="`${compactLabel}: ${$t('diagnostics.hotkeys.clear')}`"
-        :title="$t('diagnostics.hotkeys.clear')"
+        :data-tooltip="$t('diagnostics.hotkeys.clear')"
         :disabled="disabled"
         @click="emit('update:modelValue', [])"
       >

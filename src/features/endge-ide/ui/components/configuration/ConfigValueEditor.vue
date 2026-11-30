@@ -212,7 +212,7 @@ function fieldType(
         variant="outline"
         class="w-full min-w-0 justify-between px-2"
         :aria-label="$t('configurationEditor.editDefaultValue')"
-        :title="$t('configurationEditor.editDefaultValue')"
+        :data-tooltip="$t('configurationEditor.editDefaultValue')"
         :disabled="disabled"
       >
         <span class="min-w-0 truncate font-mono text-xs">{{ valuePreview }}</span>
