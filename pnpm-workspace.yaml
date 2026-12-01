@@ -7,3 +7,6 @@ allowBuilds:
   esbuild: true
   ttf2woff2: true
   vue-demi: true
+
+overrides:
+  '@endge/ui-vue>@endge/core': '2.2.0-dev.80'
