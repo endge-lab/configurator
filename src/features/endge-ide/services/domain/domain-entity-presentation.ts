@@ -1,8 +1,24 @@
 import type { DomainDocumentType } from '@endge/core'
 
-import { ComponentType, Endge, FilterType } from '@endge/core'
+import { ComponentType, Endge, FilterType, parseComponentSFC } from '@endge/core'
 
 import { getDomainDocumentPresentation } from '@/features/document-presentation/tools/resolve-document-presentation'
+
+export function getComponentSFCPresentationKind(source?: string): 'timeline-chart' | 'timeline-group' | undefined {
+  if (!source?.includes('<Timeline')) {
+    return
+  }
+  const roots = parseComponentSFC(source).ast?.template?.roots.filter(node =>
+    node.kind !== 'comment' && (node.kind !== 'text' || Boolean(node.content.trim())))
+  if (roots?.length === 1 && roots[0]?.kind === 'element') {
+    if (roots[0].tag === 'TimelineChart') {
+      return 'timeline-chart'
+    }
+    if (roots[0].tag === 'TimelineGroup') {
+      return 'timeline-group'
+    }
+  }
+}
 
 export interface ResolvedDomainEntityPresentation {
   title: string

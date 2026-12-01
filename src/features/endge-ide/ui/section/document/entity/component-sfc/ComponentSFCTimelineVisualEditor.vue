@@ -4,7 +4,7 @@ import type { TimelinePreviewSelection, TimelineRecipeChartPreview, TimelineTime
 import type { ComponentPublicInstance } from 'vue'
 import type { TimelineSettingsField as Field } from './timeline-settings-field'
 import { compileComponentSFC, compileComponentSFCExpression, createTimelineGroupCellRecipeLayout, createTimelineRecipeLayout, createTimelineTooltipDefinition, Endge, evaluateComponentSFCExpression, isTimelineMarkerExpression, listTimelineConfiguredMarkers, listTimelinePersonalMarkerVariants, MAX_TIMELINE_TOOLTIP_DELAY, MAX_TIMELINE_TOOLTIP_LAYOUT_VARIANTS, mergeTimelineMarkerSettings, parseComponentSFC, patchComponentSFCTimelineColumns, patchComponentSFCTimelineRecipe, patchComponentSFCTimelineSource, readComponentSFCTranslationFallback, readTimelineTooltipSettings, resolveTimelinePresetValue, resolveTimelineTooltipTiming, timelinePresetAttributes, timelinePresetLocalState, timelinePresetManagedPaths, timelinePresetManages, timelinePresetStateKey, timelineRecipeField, timelineTooltipRecipe, validateTimelineRecipeLayout } from '@endge/core'
-import { compatibleTimelinePresetSettings, listTimelinePresets, resolveTimelineGrid, resolveTimelinePresetContribution, timelinePreviewGroupsHiddenKey, timelinePreviewInteractionKey, timelinePreviewSelectionKey, timelineRecipePreviewKey } from '@endge/ui-vue'
+import { compatibleTimelinePresetSettings, listTimelinePresets, resolveTimelineGrid, resolveTimelinePresetContribution, timelinePreviewFocusKey, timelinePreviewGroupsHiddenKey, timelinePreviewInteractionKey, timelinePreviewSelectionKey, timelineRecipePreviewKey } from '@endge/ui-vue'
 import { createReusableTemplate, useElementSize, useMediaQuery } from '@vueuse/core'
 import { ArrowDown, ArrowUp, ChevronDown, Clock3, CodeXml, Copy, CornerDownRight, Eye, Flag, Grid2x2, GripVertical, List, ListFilter, ListTree, MessageSquareText, MousePointer2, MoveHorizontal, PanelBottom, PanelLeft, Plus, RotateCcw, Settings, Settings2, Trash2, Upload } from 'lucide-vue-next'
 import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot, ContextMenuTrigger, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger, SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui'
@@ -73,6 +73,7 @@ interface Column {
 interface TimelineEditorViewState {
   activeSection: string
   chartIndex?: number
+  chartKey?: string
   appearanceColumnId?: string
   columnsExpanded?: boolean
   sidebarWidth: number
@@ -212,7 +213,7 @@ const filteringTab = computed({
 provide(timelinePreviewInteractionKey, ref(true))
 provide(timelinePreviewGroupsHiddenKey, computed(() => view.value.previewGroupsHidden))
 const previewOpen = computed({
-  get: () => view.value.previewOpen ?? opensPreviewByDefault(activeSection.value),
+  get: () => view.value.previewOpen ?? (props.projection.tag === 'TimelineGroup' || opensPreviewByDefault(activeSection.value)),
   set: (open) => { view.value.previewOpen = open },
 })
 const settingsBody = ref<HTMLElement>()
@@ -300,6 +301,7 @@ const chartSelection = computed({
     if (index !== chartIndex.value) {
       view.value.appearanceColumnId = undefined
       view.value.chartIndex = index
+      view.value.chartKey = undefined
       if (index !== undefined && activeSection.value.startsWith('column-')) {
         activeSection.value = 'columns'
       }
@@ -338,8 +340,35 @@ const applicationPreset = computed(() => {
   return Endge.configuration.isResolved ? Endge.configuration.current.defaultTimelinePreset : undefined
 })
 const previewCharts = shallowReactive(new Map<string, TimelineRecipeChartPreview>())
-const chartPreviews = computed(() => [...previewCharts.values()].filter(chart => chart.sourceStart === selected.value.sourceRange.start))
+const chartInstances = computed(() => [...previewCharts.values()].filter(chart => chart.sourceStart === selected.value.sourceRange.start))
+const focusedInstance = computed(() => chartInstances.value.find(chart => chart.chartKey === view.value.chartKey) ?? chartInstances.value[0])
+const chartPreviews = computed(() => focusedInstance.value ? [focusedInstance.value] : [])
+const chartChoices = computed(() => props.projection.charts.flatMap<{ value: string, label: string, index: number, chartKey?: string }>((chart, index) => {
+  const instances = [...previewCharts.values()].filter(instance => instance.sourceStart === chart.sourceRange.start)
+  return instances.length
+    ? instances.map(instance => ({
+        value: JSON.stringify([index, instance.chartKey]),
+        label: instance.title ?? (instances.length > 1 ? instance.chartKey : chartLabel(chart, index)),
+        index,
+        chartKey: instance.chartKey,
+      }))
+    : [{ value: String(index), label: chartLabel(chart, index), index, chartKey: undefined }]
+}))
+const chartChoice = computed(() => chartIndex.value === undefined
+  ? 'group'
+  : chartChoices.value.find(choice => choice.index === chartIndex.value && choice.chartKey === focusedInstance.value?.chartKey)?.value ?? String(chartIndex.value))
 const previewSelection = shallowRef<TimelinePreviewSelection & { chartKey: string }>()
+provide(timelinePreviewFocusKey, computed(() => chartIndex.value === undefined
+  ? undefined
+  : { sourceStart: selected.value.sourceRange.start, chartKey: focusedInstance.value?.chartKey }))
+
+function chooseChart(value: string): void {
+  const choice = chartChoices.value.find(option => option.value === value)
+  chartSelection.value = choice?.index ?? 'group'
+  view.value.chartKey = choice?.chartKey
+  previewSelection.value = undefined
+  previewOpen.value = true
+}
 const selectedPreviewSample = computed(() => {
   const selection = previewSelection.value
   if (!selection) {
@@ -3148,11 +3177,11 @@ function chartLabel(chart: ComponentSFCTimelineVisualNode, index: number): strin
       >
         <TimelineSelectField
           v-if="projection.tag === 'TimelineGroup'"
-          :model-value="String(chartSelection ?? 'group')"
-          :options="[{ value: 'group', label: $t('timelineEditor.group') }, ...projection.charts.map((chart, index) => ({ value: String(index), label: chartLabel(chart, index) }))]"
+          :model-value="chartChoice"
+          :options="[{ value: 'group', label: $t('timelineEditor.group') }, ...chartChoices]"
           :label="$t('timelineEditor.chart')"
           class="min-w-0 max-w-64 flex-1 lg:flex-initial @md/settings:w-64"
-          @update:model-value="chartSelection = $event === 'group' ? 'group' : Number($event)"
+          @update:model-value="chooseChart($event)"
         />
         <PopoverRoot v-if="!wideSettings" v-model:open="settingsMenuOpen">
           <PopoverTrigger as-child>

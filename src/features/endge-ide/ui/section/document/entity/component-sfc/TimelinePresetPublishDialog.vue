@@ -116,20 +116,20 @@ async function save(): Promise<void> {
         </label>
         <template v-else>
           <label class="grid gap-1 text-sm">
-            {{ t('moduleCatalog.identity') }}
+            {{ t('timelineEditor.presets.moduleIdentity') }}
             <Input v-model="identity" required maxlength="128" />
           </label>
           <label class="grid gap-1 text-sm">
-            {{ t('moduleCatalog.name') }}
+            {{ t('timelineEditor.presets.moduleName') }}
             <Input v-model="moduleName" required maxlength="160" />
           </label>
         </template>
         <label class="grid gap-1 text-sm">
-          {{ t('timelineEditor.preset') }}
+          {{ t('timelineEditor.presets.presetIdentity') }}
           <Input v-model="preset" required maxlength="128" />
         </label>
         <label class="grid gap-1 text-sm">
-          {{ t('moduleCatalog.name') }}
+          {{ t('timelineEditor.presets.presetName') }}
           <Input v-model="label" maxlength="160" />
         </label>
         <label class="grid gap-1 text-sm">

@@ -95,7 +95,7 @@ import {
 import { resolveDiagnosticsDocumentTarget } from '@/features/endge-ide/services/diagnostics/diagnostics-document-target'
 import { DocumentMetadataSession as DocumentMetadataEditorSession } from '@/features/endge-ide/services/document-metadata-session'
 import { getDomainDocumentPath } from '@/features/endge-ide/services/domain/domain-document-path'
-import { getDomainDocumentLabel } from '@/features/endge-ide/services/domain/domain-entity-presentation'
+import { getComponentSFCPresentationKind, getDomainDocumentLabel } from '@/features/endge-ide/services/domain/domain-entity-presentation'
 import { resolveSourceReferenceDocumentTarget } from '@/features/endge-ide/services/source-reference/source-reference-document-target'
 import {
   ENDGE_IDE_STANDALONE_WORKSPACE_WIDGET_IDS,
@@ -1101,6 +1101,10 @@ export class EndgeIDETabs_Module {
     documentType: DomainDocumentType,
     fallback?: string,
   ): string | undefined {
+    if (documentType === COMPONENT_SFC_TYPE) {
+      const component = Endge.domain.getComponentSFC(documentId)
+      return component ? getComponentSFCPresentationKind(component.source) : fallback
+    }
     if (String(documentType) !== 'composition') {
       return undefined
     }

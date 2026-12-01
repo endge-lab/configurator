@@ -11,7 +11,7 @@ import {
   inspectComponentSFCVisual,
 } from '@endge/core'
 import { listTimelinePresets, useDomainStore } from '@endge/ui-vue'
-import { AlertCircle, ChartGantt, Code2, Columns3, Layers3, Loader2, Play, Save, Settings2, Table2, TriangleAlert } from 'lucide-vue-next'
+import { AlertCircle, ChartGantt, Code2, Columns3, Loader2, Play, Save, Settings2, Table2, TriangleAlert } from 'lucide-vue-next'
 import { computed, nextTick, onMounted, onScopeDispose, ref, watch } from 'vue'
 
 import { Badge } from '@/components/ui/badge'
@@ -98,7 +98,10 @@ const visualInspection = computed(() => {
     : null
 })
 const tableVisualProjection = computed(() => visualInspection.value?.projection ?? null)
-const timelineProjection = computed(() => visualInspection.value?.timeline ?? null)
+const timelineProjection = computed(() => {
+  const projection = visualInspection.value?.timeline
+  return projection?.tag === 'TimelineChart' ? projection : null
+})
 const hasTableVisual = computed(() => visualInspection.value?.support.kind === 'table' && tableVisualProjection.value != null)
 const tableVisualDiagnostics = computed(() => (
   visualInspection.value?.diagnostics.filter(item => (
@@ -191,12 +194,12 @@ const sourceEditorExtensions = [
   }),
 ]
 
-watch(() => hasTableVisual.value || timelineProjection.value != null, (supported) => {
-  if (hasTableVisual.value && activeTab.value === 'general') {
+watch([() => hasTableVisual.value || timelineProjection.value != null, activeTab], ([supported, tab]) => {
+  if (hasTableVisual.value && tab === 'general') {
     activeTab.value = 'visual'
     return
   }
-  if (!supported && activeTab.value === 'visual') {
+  if (!supported && tab === 'visual') {
     activeTab.value = 'source'
   }
 }, { immediate: true })
@@ -326,8 +329,7 @@ async function launchPreview(): Promise<void> {
                 :class="activeTab === 'visual' ? 'bg-editor-control shadow-sm' : 'text-muted-foreground'"
                 aria-label="Настройки Timeline" @click="activeTab = 'visual'"
               >
-                <Layers3 v-if="timelineProjection.tag === 'TimelineGroup'" class="size-4" />
-                <ChartGantt v-else class="size-4" />
+                <ChartGantt class="size-4" />
               </Button>
             </TooltipTrigger>
             <TooltipContent>{{ $t('timelineEditor.settings') }}</TooltipContent>

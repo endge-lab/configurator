@@ -8,9 +8,9 @@ import {
   DomainSectionType,
   Endge,
   FilterType,
-  parseComponentSFC,
 } from '@endge/core'
 
+import { getComponentSFCPresentationKind } from '@/features/endge-ide/services/domain/domain-entity-presentation'
 import { i18n } from '@/i18n/index'
 
 export type CompositionPresentationKind = RCompositionKind | typeof QUERY_COMPOSITION_PRESENTATION_KIND
@@ -536,18 +536,7 @@ function buildFolderNode(
       }
       if (fileNode.docType === ComponentType.SFC) {
         const source = (c as { source?: string }).source ?? Endge.domain.getComponentSFC(identity || id)?.source
-        if (source?.includes('<Timeline')) {
-          const root = parseComponentSFC(source).ast?.template?.roots.filter(node =>
-            node.kind !== 'comment' && (node.kind !== 'text' || Boolean(node.content.trim()))) ?? []
-          if (root.length === 1 && root[0]?.kind === 'element') {
-            if (root[0].tag === 'TimelineChart') {
-              fileNode.presentationKind = 'timeline-chart'
-            }
-            if (root[0].tag === 'TimelineGroup') {
-              fileNode.presentationKind = 'timeline-group'
-            }
-          }
-        }
+        fileNode.presentationKind = getComponentSFCPresentationKind(source) ?? fileNode.presentationKind
       }
       if (
         itemSectionType === DomainSectionType.Component
