@@ -9,4 +9,4 @@ allowBuilds:
   vue-demi: true
 
 overrides:
-  '@endge/ui-vue>@endge/core': '2.3.0-dev.81'
+  '@endge/ui-vue>@endge/core': '2.4.0-dev.82'
