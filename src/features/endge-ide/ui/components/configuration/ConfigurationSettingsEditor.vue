@@ -536,6 +536,14 @@ const effective = computed(() => {
   )
 })
 
+const timezoneOptions = computed(() =>
+  effective.value.timezones.filter(timezone => timezone.identity.trim() !== ''),
+)
+const selectedDefaultTimezone = computed(() => {
+  const identity = scalarValue('defaultTimezone')
+  return timezoneOptions.value.some(timezone => timezone.identity === identity) ? identity : ''
+})
+
 const stateDriver = computed(() => {
   if (patch.value) {
     const override = patch.value.userStateDriver
@@ -2127,8 +2135,8 @@ function isEqual(left: unknown, right: unknown): boolean {
                 #default="{ disabled: fieldDisabled, parentValuePlaceholder }"
               >
                 <Select
-                  :model-value="scalarValue('defaultTimezone')"
-                  :disabled="disabled || fieldDisabled"
+                  :model-value="selectedDefaultTimezone"
+                  :disabled="disabled || fieldDisabled || !timezoneOptions.length"
                   @update:model-value="
                     setScalar('defaultTimezone', String($event ?? ''))
                   "
@@ -2144,7 +2152,7 @@ function isEqual(left: unknown, right: unknown): boolean {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem
-                      v-for="timezone in effective.timezones"
+                      v-for="timezone in timezoneOptions"
                       :key="timezone.identity"
                       :value="timezone.identity"
                     >
@@ -2218,9 +2226,10 @@ function isEqual(left: unknown, right: unknown): boolean {
               </div>
             </div>
             <div
+              v-if="timezoneOptions.some(timezone => timezone.identity === effective.defaultTimezone)"
               class="rounded-md bg-muted/60 p-3 text-xs text-muted-foreground"
             >
-              {{ $t('uiText.effectiveB1e1d441') }} {{ effective.timezones.length }} {{ $t('uiText.text6560ed5e') }}
+              {{ $t('uiText.effectiveB1e1d441') }} {{ timezoneOptions.length }} {{ $t('uiText.text6560ed5e') }}
               {{ effective.defaultTimezone }}{{ $t('uiText.symbol3a52ce78') }}
             </div>
           </TabsContent>
