@@ -22,7 +22,9 @@ const forwardedProps = useForwardProps(delegatedProps)
 </script>
 
 <template>
+  <!-- Reka резервирует пустую строку для сброса выбора. -->
   <SelectItem
+    v-if="props.value !== ''"
     data-slot="select-item"
     v-bind="forwardedProps"
     :class="
