@@ -1,7 +1,7 @@
 {
   "name": "@endge/configurator",
   "type": "module",
-  "version": "2.32.5",
+  "version": "2.33.0",
   "version_updated": "15.12.2026",
   "private": true,
   "packageManager": "pnpm@10.18.2",
