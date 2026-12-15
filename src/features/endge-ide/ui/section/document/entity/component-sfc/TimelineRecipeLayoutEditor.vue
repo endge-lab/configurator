@@ -24,7 +24,7 @@ import type { TimelineVisualFields } from './timeline-visual-field'
 import { applyTimelineRecipeStyle, isTimelineRecipeContentOnly, isTimelineRecipeContentVisible, measureTimelineRecipe, readTimelineRecipeText, resolveTimelineRecipeStyle, timelineRecipeBlockTimeEdges, timelineRecipeIconSvg, timelineRecipeRects, timelineRecipeWithFlowContent } from '@endge/core'
 import { timelineRecipeElementAsset, timelineRecipeTextAsset, timelineRecipeTextBaseline, timelineTooltipInset } from '@endge/ui-vue'
 import { useElementSize } from '@vueuse/core'
-import { AlignCenter, AlignLeft, AlignRight, Anchor, Check, Columns2, Eye, EyeOff, Hash, Image, Link2, Rows2, Scan, Scissors, SeparatorHorizontal, SeparatorVertical, Smile, Trash2 } from 'lucide-vue-next'
+import { AlignCenter, AlignLeft, AlignRight, Anchor, Check, Columns2, Eye, EyeOff, Hash, Image, Link2, ListTree, Rows2, Scan, Scissors, SeparatorHorizontal, SeparatorVertical, Smile, Trash2 } from 'lucide-vue-next'
 import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot, ContextMenuTrigger, PopoverClose, PopoverRoot, PopoverTrigger } from 'reka-ui'
 import { computed, nextTick, ref, shallowRef, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -44,6 +44,7 @@ import TimelineRecipeElementPosition from './TimelineRecipeElementPosition.vue'
 import TimelineRecipeFlowEditor from './TimelineRecipeFlowEditor.vue'
 import TimelineRecipePopover from './TimelineRecipePopover.vue'
 import TimelineRecipePrimitiveTools from './TimelineRecipePrimitiveTools.vue'
+import TimelineRecipeStructure from './TimelineRecipeStructure.vue'
 import TimelineRecipeTextEditor from './TimelineRecipeTextEditor.vue'
 import TimelineRecipeToolButton from './TimelineRecipeToolButton.vue'
 import TimelineSegmented from './TimelineSegmented.vue'
@@ -153,6 +154,7 @@ const selectedNode = computed(() => selectedBackdrop.value
   ? backdropBlock.value
   : element.value ?? overlay.value ?? (layout.value ? findNode(layout.value.layout, selection.value) : undefined))
 const selectedRect = computed(() => selectedNode.value?.type === 'rect' ? selectedNode.value : undefined)
+const structureOpen = ref(false)
 const blockIdOpen = ref(false)
 const blockIdDraft = ref('')
 const blockIdError = ref('')
@@ -182,12 +184,12 @@ const activeRule = computed(() => conditionRules.value[activeCondition.value])
 const selectedPreviewStyles = computed(() => {
   const rect = selectedRect.value
   const rule = activeRule.value
-  if (!rect || !rule) {
+  if (!rect || !conditionRules.value.length) {
     return
   }
   return {
     [rect.id]: resolveTimelineRecipeStyle(
-      { expressions: rect.appearance?.expressions, rules: [{ ...rule, when: 'true' }] },
+      { expressions: rect.appearance?.expressions, rules: rule ? [{ ...rule, when: 'true' }] : [] },
       source => source === 'true' || evaluateSampleExpression(source),
     ),
   }
@@ -436,9 +438,17 @@ watch([() => element.value?.id, jsonDirty], ([id, dirty]) => {
   }
 })
 
+function selectStructureItem(id: string, condition?: number) {
+  cancelPlacement()
+  selection.value = id
+  if (condition !== undefined) {
+    activeCondition.value = condition
+  }
+}
+
 watch(selection, () => {
   activeCondition.value = -1
-})
+}, { flush: 'sync' })
 watch([() => props.layout, () => props.frames], ([value, frames]) => {
   layout.value = timelineRecipeWithFlowContent(value, frames)
   if (selection.value && !selectedNode.value) {
@@ -1381,6 +1391,16 @@ function previewContent(item: TimelineRecipeRect): string {
   return content.type === 'text' ? readTimelineRecipeText(content, sample.value, evaluateSampleExpression) : content.value
 }
 
+function rectanglePaint(rect: TimelineRecipeRect): CSSProperties {
+  const { border, fill, opacity, radius } = rect
+  return {
+    ...timelineRecipeFillStyle(fill),
+    opacity,
+    borderRadius: `${radius ?? 0}px`,
+    border: border && `${border.width}px ${border.style} ${border.color}`,
+  }
+}
+
 function textFaceStyle(item: TimelineRecipeRect): CSSProperties {
   const content = item.content
   if (content?.type !== 'text') {
@@ -1722,12 +1742,7 @@ function previewIcon(item: TimelineRecipeRect): string | undefined {
                 <span
                   v-if="backdropPaint.visible !== false && (backdropPaint.fill !== 'transparent' || backdropPaint.border)"
                   class="pointer-events-none absolute inset-0"
-                  :style="{
-                    ...timelineRecipeFillStyle(backdropPaint.fill),
-                    opacity: backdropPaint.opacity,
-                    borderRadius: `${backdropPaint.radius ?? 0}px`,
-                    border: backdropPaint.border && `${backdropPaint.border.width}px ${backdropPaint.border.style} ${backdropPaint.border.color}`,
-                  }"
+                  :style="rectanglePaint(backdropPaint)"
                   aria-hidden="true"
                 />
                 <template v-for="(bounds, id) in geometry?.frames" :key="id">
@@ -1747,7 +1762,7 @@ function previewIcon(item: TimelineRecipeRect): string | undefined {
                       :src="previewPrimitive(rect)" alt="" class="pointer-events-none absolute inset-0 size-full object-contain"
                       :class="{ invisible: rect.fill === 'transparent' && !rect.border }"
                     >
-                    <div v-else-if="!elementsById.has(rect.id) && rect.visible !== false" class="pointer-events-none absolute inset-0" :style="{ ...timelineRecipeFillStyle(rect.fill), opacity: rect.opacity, borderRadius: `${rect.radius ?? 0}px` }" />
+                    <div v-else-if="!elementsById.has(rect.id) && rect.visible !== false" class="pointer-events-none absolute inset-0" :style="rectanglePaint(rect)" />
                     <button
                       type="button" class="recipe-face" :style="textFaceStyle(rect)"
                       :class="{ 'recipe-movable': movableIds.has(rect.id) || elementsById.has(rect.id) }"
@@ -1815,8 +1830,8 @@ function previewIcon(item: TimelineRecipeRect): string | undefined {
             </ContextMenuContent>
           </ContextMenuPortal>
         </ContextMenuRoot>
-        <div v-if="selectedRect && !backdrop" class="mt-2 min-w-0">
-          <PopoverRoot v-model:open="blockIdOpen">
+        <div class="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-2">
+          <PopoverRoot v-if="selectedRect && !backdrop" v-model:open="blockIdOpen">
             <PopoverTrigger as-child>
               <Button type="button" variant="outline" size="sm" class="h-7 max-w-full gap-1.5 px-2 text-xs">
                 <Hash class="size-3.5 shrink-0" aria-hidden="true" />
@@ -1847,7 +1862,18 @@ function previewIcon(item: TimelineRecipeRect): string | undefined {
               </form>
             </TimelineRecipePopover>
           </PopoverRoot>
+          <Button
+            type="button" variant="outline" size="sm" class="ml-auto h-7 gap-1.5 px-2 text-xs"
+            :aria-expanded="structureOpen" @click="structureOpen = !structureOpen"
+          >
+            <ListTree class="size-3.5" aria-hidden="true" />
+            {{ structureOpen ? $t('timelineEditor.recipes.hideStructure') : $t('timelineEditor.recipes.showStructure') }}
+          </Button>
         </div>
+        <TimelineRecipeStructure
+          v-if="structureOpen" :layout="layout" :selection="selection" :empty-root="emptyContentRoot"
+          :active-condition="activeCondition" @select="selectStructureItem"
+        />
         <div v-if="blocksOutsidePreview.length" class="mt-1 flex flex-wrap items-center gap-1">
           <span class="px-1 text-xs text-muted-foreground">{{ $t('timelineEditor.recipes.blocksOutsidePreview') }}</span>
           <Button
@@ -1941,9 +1967,9 @@ function previewIcon(item: TimelineRecipeRect): string | undefined {
 .recipe-face:hover,
 .recipe-face:focus-visible,
 .recipe-selected .recipe-face {
-  outline: 2px solid white;
-  outline-offset: -3px;
-  box-shadow: inset 0 0 0 1px var(--foreground);
+  outline: 1px solid var(--ring);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 1px var(--background);
 }
 
 .recipe-tools {
