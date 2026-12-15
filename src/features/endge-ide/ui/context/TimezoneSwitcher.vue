@@ -13,24 +13,25 @@ const readOnly = computed(() => props.readonly === true)
 const pending = ref(false)
 
 const { current, setCurrent } = useCurrentTimezone()
-const workspaceVersion = ref(0)
-const offWorkspace = Endge.workspace.subscribe(() => {
-  workspaceVersion.value += 1
-})
-onScopeDispose(offWorkspace)
+// Набор зон может измениться без переключения активной зоны.
+const revision = ref(0)
+function refreshTimezones() {
+  revision.value += 1
+}
+onScopeDispose(Endge.workspace.subscribe(refreshTimezones))
+onScopeDispose(Endge.configuration.subscribe(refreshTimezones))
+onScopeDispose(Endge.context.subscribe(refreshTimezones))
 
 const availableTimezones = computed(() => {
-  void workspaceVersion.value
-  return Endge.workspace.isLoaded ? Endge.workspace.timezones : []
+  void revision.value
+  return Endge.workspace.isLoaded ? Endge.context.availableTimezones : []
 })
-const currentTimezone = computed(() => {
-  void workspaceVersion.value
-  if (!Endge.workspace.isLoaded) {
-    return ''
-  }
-  return props.value !== undefined ? props.value ?? '' : Endge.workspace.normalizeTimezone(current.value)
+const currentTimezone = computed(() => props.value === undefined ? current.value : props.value ?? '')
+const currentLabel = computed(() => {
+  const identity = currentTimezone.value
+  return availableTimezones.value.find(zone => zone.identity === identity)?.displayName ?? identity
 })
-const currentLabel = computed(() => currentTimezone.value ? Endge.workspace.getTimezoneLabel(currentTimezone.value) : '')
+
 // Изменяет временную зону только в интерактивном представлении.
 async function select(timezone: string): Promise<void> {
   if (readOnly.value || pending.value) {
