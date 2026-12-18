@@ -1090,6 +1090,9 @@
     "keepFirstArrayItem": "Keep only the first item?",
     "keepFirstArrayItemDescription": "The first item will become the value of “{key}”. The remaining items will be removed.",
     "makeArray": "Convert to array",
+    "reorderOption": "Reorder “{label}”",
+    "moveOptionUp": "Move “{label}” up",
+    "moveOptionDown": "Move “{label}” down",
     "removeField": "Remove field {key}"
   },
   "workspaceTree": {
@@ -1548,6 +1551,59 @@
         "srTitle": "Sidebar"
       }
     }
+  },
+  "vocabEditor": {
+    "title": "Vocabulary settings",
+    "subtitle": "{identity} — the form edits Source",
+    "sourceSection": "Source",
+    "dataSection": "Data",
+    "cacheSection": "Cache",
+    "providerKind": "Data source",
+    "kind": {
+      "none": "No live provider",
+      "payload": "Payload",
+      "rest": "REST"
+    },
+    "noneHint": "Live mode receives an empty list; Mock and transforms are configured in Source.",
+    "endpoint": "Endpoint",
+    "baseUrl": "Base URL",
+    "urlMode": "Address kind",
+    "urlString": "String",
+    "urlEnv": "Environment variable",
+    "selectVariable": "Select a variable",
+    "path": "Path",
+    "method": "Method",
+    "methodGet": "GET",
+    "collection": "Collection",
+    "authMode": "Authorization",
+    "auth": {
+      "inherit": "Current profile",
+      "profile": "Auth profile",
+      "none": "No authorization"
+    },
+    "authProfile": "Profile",
+    "itemsPath": "Array path in the response",
+    "itemsPathHint": "For example, items. An empty path means the response root.",
+    "transformsInSource": "Additional transforms: {count}. They are configured in Source and preserved.",
+    "itemsComplex": "outputs.items is an expression that cannot be shown as a simple field. Edit it in Source.",
+    "cacheIndexedDb": "Store snapshot in IndexedDB",
+    "cacheHint": "Keeps the list and ETag across reloads; revalidation may get 304 without a body.",
+    "cacheRestOnly": "Available only for a REST source.",
+    "invalidTitle": "Source has errors",
+    "invalidDescription": "Fix the diagnostics in the Source tab: the form does not overwrite an invalid document.",
+    "openSource": "Open Source",
+    "patchFailed": "Could not change the vocabulary Source",
+    "noVariables": "The workspace has no environment variables",
+    "noAuthProfiles": "The workspace has no auth profiles",
+    "tabForm": "Form",
+    "fullLoad": "Full vocabulary load",
+    "fullLoadDone": "Vocabulary loaded, pipeline executed",
+    "fullLoadFailed": "Full vocabulary load failed",
+    "authRequired": "Sign-in is required to load the vocabulary",
+    "authorizeAndRetry": "Sign in and retry",
+    "authFailed": "Could not complete sign-in for the vocabulary",
+    "notFound": "Vocabulary not found in the domain",
+    "itemsCount": "items: {count}"
   },
   "uiText": {
     "aa2c419ecc": "Aa",
@@ -2460,7 +2516,7 @@
     "updatedf2f8570d": "Updated",
     "updatingDomainff13b477": "Updating domain…",
     "upsCc125e24": "UPS:",
-    "upTo10RawPayloadElementsOfEachActiB8298dce": "Up to 10 raw Payload elements of each active Vocab will be preloaded. Recording will start only after successful loading of all dictionaries.",
+    "upTo10RawPayloadElementsOfEachActiB8298dce": "The raw response of each active Vocab will be preloaded: up to 10 Payload elements or a REST response with its items array trimmed to 10 elements. Recording will start only after successful loading of all dictionaries.",
     "used855c96b7": "Used",
     "usedColumnKey1f2dda0a": "Used column key:",
     "useIanaIdentityOrSystemLocalValue5fd6e760": "Use IANA identity or system local value.",

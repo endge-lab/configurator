@@ -36,6 +36,7 @@ import { ServiceBackendDomainHttp_Adapter } from '@/features/endge-ide/adapters/
 import { getEndgeBackendConfig } from '@/features/endge-ide/config/endge-backend'
 import { RemoteDebugger_Module } from '@/features/remote-debugger/RemoteDebugger_Module'
 import { EndgeIDE } from '@/features/endge-ide/EndgeIDE'
+import { readLinkedWorkspace, startDevtoolsDocumentBridge } from '@/features/endge-ide/services/devtools/devtools-document-bridge'
 /* eslint-enable perfectionist/sort-imports */
 
 export class ConfiguratorBootstrapError extends Error {
@@ -63,6 +64,7 @@ export class Configurator {
   private static _agentAccess: AgentAccess_Module | null = null
   private static _releases: ConfiguratorReleases_Module | null = null
   private static readonly _remoteDebugger = new RemoteDebugger_Module()
+  private static _devtoolsBridge: VoidFunction | null = null
 
   private constructor() {}
 
@@ -341,15 +343,31 @@ export class Configurator {
       await EndgeIDE.reset()
       throw cause
     }
+    this._startDevtoolsBridge()
   }
 
   /**
    * Освобождает route-scoped feature owners в обратном порядке.
    */
   public static async deactivateIDE(): Promise<void> {
+    this._devtoolsBridge?.()
+    this._devtoolsBridge = null
     this._remoteDebugger.dispose()
     AIWorkbench.reset()
     await EndgeIDE.reset()
+  }
+
+  // Вход Endge DevTools живёт вместе с IDE текущего workspace.
+  private static _startDevtoolsBridge(): void {
+    if (this._devtoolsBridge) {
+      return
+    }
+    this._devtoolsBridge = startDevtoolsDocumentBridge({
+      backendURL: this.context.backendConfig!.serviceBackendURL,
+      workspaceIdentity: this.context.workspaceIdentity,
+      currentFacets: () => this.context.currentContext.facets ?? {},
+      open: reference => EndgeIDE.tabs.openDiagnosticsEntity(reference),
+    })
   }
 
   private static async _initialize(mode: EndgeBootMode): Promise<ConfiguratorStatus> {
@@ -381,11 +399,14 @@ export class Configurator {
 
     const storedWorkspace = this._modules.connections.readWorkspace()
     const workspaceSeed = String(import.meta.env.VITE_ENDGE_WORKSPACE_IDENTITY || '').trim()
-    const workspaceAccess = resolveConfiguratorWorkspace(
-      sessionState.session.workspaces,
-      storedWorkspace,
-      workspaceSeed,
-    )
+    // Ссылка Endge DevTools открывает workspace приложения, если к нему есть доступ.
+    const linkedWorkspace = readLinkedWorkspace(backendConfig.serviceBackendURL)
+    const workspaceAccess = (linkedWorkspace ? resolveConfiguratorWorkspace(sessionState.session.workspaces, linkedWorkspace, '') : null)
+      ?? resolveConfiguratorWorkspace(
+        sessionState.session.workspaces,
+        storedWorkspace,
+        workspaceSeed,
+      )
     if (!workspaceAccess) {
       this._modules.context.initDetached({
         backendConfig,

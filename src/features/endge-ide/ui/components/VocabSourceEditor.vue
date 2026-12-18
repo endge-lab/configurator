@@ -23,7 +23,7 @@ watch(() => props.modelValue, (value) => {
   monaco.setValue(source.value)
 })
 
-defineExpose({ formatDocument: monaco.formatDocument })
+defineExpose({ formatDocument: monaco.formatDocument, focusOffset: monaco.focusOffset })
 </script>
 
 <template>

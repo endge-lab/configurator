@@ -29,6 +29,7 @@ import { Switch } from '@/components/ui/switch'
 import { resolveConfigValueEditor } from '@/features/endge-ide/config/ConfigValueEditorRegistry'
 
 import ConfigurationJSONEditor from './ConfigurationJSONEditor.vue'
+import ConfigurationOrderedEnumEditor from './ConfigurationOrderedEnumEditor.vue'
 import ConfigurationReferenceValueEditor from './ConfigurationReferenceValueEditor.vue'
 import SFCEditingTriggerListEditor from './SFCEditingTriggerListEditor.vue'
 import SFCInteractionTriggerActivationEditor from './SFCInteractionTriggerActivationEditor.vue'
@@ -88,6 +89,28 @@ const unionIndex = computed(() =>
 const referenceType = computed(() =>
   registeredType.value?.category === 'reference' ? registeredType.value : null,
 )
+const orderedEnumOptions = computed(() => {
+  const item = arrayItemType.value
+  if (kind.value !== 'array' || item.kind !== 'reference') {
+    return null
+  }
+  const definition = catalog.value.find(type => type.identity === item.identity)?.definition
+  if (definition?.kind !== 'enum') {
+    return null
+  }
+  const editor = Endge.program.getArtifact('type', item.identity)?.metadata.self.configurationEditor
+  if (!editor || typeof editor !== 'object' || Array.isArray(editor) || editor.orderedSelection !== true) {
+    return null
+  }
+  const labels = editor.labels
+  return definition.values.map((value) => {
+    const key = String(value)
+    const label = labels && typeof labels === 'object' && !Array.isArray(labels) && Object.hasOwn(labels, key)
+      ? labels[key]
+      : undefined
+    return { value, label: typeof label === 'string' ? label : key }
+  })
+})
 const editInDialog = computed(() => props.compact && !referenceType.value
   && ['trigger-set', 'trigger-activation', 'json', 'array', 'object', 'record', 'union'].includes(kind.value))
 const valuePreview = computed(() => JSON.stringify(props.modelValue)?.slice(0, 180) ?? '')
@@ -302,6 +325,13 @@ function fieldType(
     kind="generic"
     :disabled="disabled"
     @update:model-value="emitTriggerActivation"
+  />
+  <ConfigurationOrderedEnumEditor
+    v-else-if="orderedEnumOptions"
+    :model-value="arrayValue()"
+    :options="orderedEnumOptions"
+    :disabled="disabled"
+    @update:model-value="$emit('update:modelValue', $event)"
   />
   <div v-else-if="kind === 'array'" class="space-y-2">
     <div

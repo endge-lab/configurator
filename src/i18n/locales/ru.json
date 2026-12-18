@@ -1090,6 +1090,9 @@
     "keepFirstArrayItem": "Оставить только первый элемент?",
     "keepFirstArrayItemDescription": "Первый элемент станет значением поля «{key}». Остальные элементы будут удалены.",
     "makeArray": "Преобразовать в массив",
+    "reorderOption": "Переместить «{label}»",
+    "moveOptionUp": "Переместить «{label}» выше",
+    "moveOptionDown": "Переместить «{label}» ниже",
     "removeField": "Удалить поле {key}"
   },
   "workspaceTree": {
@@ -1548,6 +1551,59 @@
         "srTitle": "Сайдбар"
       }
     }
+  },
+  "vocabEditor": {
+    "title": "Настройки словаря",
+    "subtitle": "{identity} — форма редактирует Source",
+    "sourceSection": "Источник",
+    "dataSection": "Данные",
+    "cacheSection": "Кэш",
+    "providerKind": "Источник данных",
+    "kind": {
+      "none": "Без live-провайдера",
+      "payload": "Payload",
+      "rest": "REST"
+    },
+    "noneHint": "Live-режим получает пустой список; Mock и преобразования настраиваются в Source.",
+    "endpoint": "Endpoint",
+    "baseUrl": "Base URL",
+    "urlMode": "Вид адреса",
+    "urlString": "Строка",
+    "urlEnv": "Переменная окружения",
+    "selectVariable": "Выберите переменную",
+    "path": "Путь",
+    "method": "Метод",
+    "methodGet": "GET",
+    "collection": "Collection",
+    "authMode": "Авторизация",
+    "auth": {
+      "inherit": "Текущий профиль",
+      "profile": "Профиль авторизации",
+      "none": "Без авторизации"
+    },
+    "authProfile": "Профиль",
+    "itemsPath": "Путь к массиву в ответе",
+    "itemsPathHint": "Например, items. Пустой путь означает корень ответа.",
+    "transformsInSource": "Дополнительные преобразования: {count}. Они настраиваются в Source и сохраняются.",
+    "itemsComplex": "outputs.items задан выражением, которое нельзя представить простым полем. Измените его в Source.",
+    "cacheIndexedDb": "Хранить снимок в IndexedDB",
+    "cacheHint": "Сохраняет список и ETag между перезагрузками; при проверке сервер может ответить 304 без тела.",
+    "cacheRestOnly": "Доступно только для REST-источника.",
+    "invalidTitle": "Source содержит ошибки",
+    "invalidDescription": "Исправьте диагностику во вкладке Source: форма не перезаписывает невалидный документ.",
+    "openSource": "Открыть Source",
+    "patchFailed": "Не удалось изменить Source словаря",
+    "noVariables": "В рабочем пространстве нет переменных окружения",
+    "noAuthProfiles": "В рабочем пространстве нет профилей авторизации",
+    "tabForm": "Форма",
+    "fullLoad": "Полная загрузка словаря",
+    "fullLoadDone": "Словарь загружен, pipeline выполнен",
+    "fullLoadFailed": "Не удалось выполнить полную загрузку словаря",
+    "authRequired": "Для загрузки словаря требуется авторизация",
+    "authorizeAndRetry": "Авторизоваться и повторить",
+    "authFailed": "Не удалось завершить вход для словаря",
+    "notFound": "Словарь не найден в домене",
+    "itemsCount": "items: {count}"
   },
   "uiText": {
     "aa2c419ecc": "Aa",
@@ -2460,7 +2516,7 @@
     "updatedf2f8570d": "Обновлено",
     "updatingDomainff13b477": "Обновляем домен…",
     "upsCc125e24": "UPS:",
-    "upTo10RawPayloadElementsOfEachActiB8298dce": "Будут предварительно загружены до 10 raw Payload-элементов каждого активного Vocab. Запись начнётся только после успешной загрузки всех словарей.",
+    "upTo10RawPayloadElementsOfEachActiB8298dce": "Будут предварительно загружены raw-ответы каждого активного Vocab: до 10 элементов Payload или REST-ответ с сокращённым до 10 элементов массивом items. Запись начнётся только после успешной загрузки всех словарей.",
     "used855c96b7": "Используется",
     "usedColumnKey1f2dda0a": "Используется key колонки:",
     "useIanaIdentityOrSystemLocalValue5fd6e760": "Используйте IANA identity или системное значение local.",

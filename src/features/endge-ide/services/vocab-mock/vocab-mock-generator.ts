@@ -1,6 +1,8 @@
 import type { RVocabs } from '@endge/core'
 
-import { Endge, RMock } from '@endge/core'
+import { Endge, readVocabItemsOutputForm, RMock } from '@endge/core'
+
+const SAMPLE_LIMIT = 10
 
 export interface PreparedVocabMockGeneration {
   targetIdentity: string
@@ -15,7 +17,7 @@ export interface VocabMockGenerationResult {
   savedVocabs: string[]
 }
 
-// Загружает raw Payload каждого provider-backed Vocab до начала любых записей.
+// Загружает raw-ответ каждого provider-backed Vocab до начала любых записей.
 export async function prepareVocabMockGeneration(targetIdentity: string): Promise<PreparedVocabMockGeneration> {
   const identity = normalizeIdentity(targetIdentity)
   const existingMock = Endge.domain.getMock(identity)
@@ -28,19 +30,22 @@ export async function prepareVocabMockGeneration(targetIdentity: string): Promis
     const message = invalid.artifact.diagnostics.find(item => item.severity === 'error')?.message ?? 'Source содержит ошибки.'
     throw new Error(`Vocab "${invalid.vocab.identity}" не скомпилирован: ${message}`)
   }
-  const vocabs = compiled
-    .filter(item => Boolean(item.artifact.payload.provider))
-    .map(item => item.vocab)
+  const providers = compiled.filter(item => Boolean(item.artifact.payload.provider))
+  const vocabs = providers.map(item => item.vocab)
   if (!vocabs.length) {
-    throw new Error('В домене нет активных Vocab с Payload provider.')
+    throw new Error('В домене нет активных Vocab с live provider.')
   }
 
-  const loaded = await Promise.all(vocabs.map(async (vocab) => {
-    const raw = await Endge.vocabs.loadRawVocab(vocab.identity, { limit: 10, throwOnError: true })
+  const loaded = await Promise.all(providers.map(async ({ vocab, artifact }) => {
+    const raw = await Endge.vocabs.loadRawVocab(vocab.identity, { limit: SAMPLE_LIMIT, throwOnError: true })
+    if (artifact.payload.provider?.kind === 'rest') {
+      // Mock повторяет форму REST-ответа: тот же response(path) работает в mock-режиме.
+      return [vocab.identity, sampleRestResponse(vocab.identity, raw, artifact.payload)] as const
+    }
     if (!Array.isArray(raw)) {
       throw new TypeError(`Payload Vocab "${vocab.identity}" должен вернуть массив или { docs }.`)
     }
-    return [vocab.identity, raw.slice(0, 10)] as const
+    return [vocab.identity, raw.slice(0, SAMPLE_LIMIT)] as const
   }))
   const generated = Object.fromEntries(loaded)
   const overwrittenKeys = Object.keys(generated).filter(key => Object.hasOwn(existingDocument, key))
@@ -93,6 +98,34 @@ export async function commitVocabMockGeneration(prepared: PreparedVocabMockGener
   }
 
   return { mockIdentity: prepared.targetIdentity, savedVocabs }
+}
+
+// Сокращает массив items в REST-ответе до выборки, сохраняя остальную структуру ответа.
+function sampleRestResponse(identity: string, raw: unknown, payload: Parameters<typeof readVocabItemsOutputForm>[0]): unknown {
+  const form = readVocabItemsOutputForm(payload)
+  if (form.kind !== 'simple') {
+    return raw
+  }
+  if (!form.path) {
+    if (!Array.isArray(raw)) {
+      throw new TypeError(`REST Vocab "${identity}" должен вернуть массив в корне ответа.`)
+    }
+    return raw.slice(0, SAMPLE_LIMIT)
+  }
+  const segments = form.path.split('.')
+  const sample = (value: unknown, index: number): unknown => {
+    if (index === segments.length) {
+      return Array.isArray(value) ? value.slice(0, SAMPLE_LIMIT) : value
+    }
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      return value
+    }
+    const key = segments[index]!
+    return Object.hasOwn(value, key)
+      ? { ...(value as Record<string, unknown>), [key]: sample((value as Record<string, unknown>)[key], index + 1) }
+      : value
+  }
+  return sample(raw, 0)
 }
 
 function readExistingMock(mock: RMock): Record<string, unknown> {

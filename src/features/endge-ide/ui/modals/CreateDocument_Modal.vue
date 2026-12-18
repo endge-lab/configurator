@@ -263,6 +263,8 @@ const folderOptions = computed(() => {
   return list
 })
 
+// immediate: detached shell монтирует окно через v-if уже открытым; без начальной
+// инициализации фиксированный выбор Workspace не применяется и форма пуста.
 watch(() => props.open, (v) => {
   if (v) {
     activeType.value = ComponentType.SFC
@@ -297,7 +299,7 @@ watch(() => props.open, (v) => {
     jsonPayload.value = JSON.stringify(buildPayloadTemplate(), null, 2)
     void nextTick(() => document.getElementById('create-doc-type-search')?.focus())
   }
-})
+}, { immediate: true })
 
 watch(activeType, () => {
   const opts = folderOptions.value
