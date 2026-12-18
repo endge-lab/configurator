@@ -48,6 +48,27 @@ describe('генератор Mock для Vocab', () => {
     expect(prepared.document.airlines).toHaveLength(10)
   })
 
+  it('сохраняет форму REST-ответа и ограничивает выборку items', async () => {
+    const airlines = vocab(1, 'airlines', `defineVocab({
+  provider: rest({ endpoint: 'https://api.example', path: '/vocabs/airlines', auth: { mode: 'none' } }),
+  cache: { storage: 'indexeddb' },
+  outputs: { items: output().from(response('data.items')) },
+})`)
+    Endge.domain.addVocab(airlines)
+    vi.spyOn(Endge.compiler, 'buildVocab').mockImplementation(entity => artifact(entity))
+    vi.spyOn(Endge.vocabs, 'loadRawVocab').mockResolvedValue({
+      data: { items: Array.from({ length: 12 }, (_, index) => ({ id: index + 1 })), total: 12 },
+      revision: 'r1',
+    })
+
+    const prepared = await prepareVocabMockGeneration('fixtures')
+
+    expect(prepared.document.airlines).toEqual({
+      data: { items: Array.from({ length: 10 }, (_, index) => ({ id: index + 1 })), total: 12 },
+      revision: 'r1',
+    })
+  })
+
   it('записывает Mock до изменения документов Vocab', async () => {
     const airlines = vocab(1, 'airlines')
     const stations = vocab(2, 'stations')
@@ -77,13 +98,13 @@ describe('генератор Mock для Vocab', () => {
   })
 })
 
-function vocab(id: number, identity: string): RVocabs {
+function vocab(id: number, identity: string, source?: string): RVocabs {
   const value = new RVocabs()
   value.id = id
   value.identity = identity
   value.name = identity
   value.displayName = identity
-  value.source = `defineVocab({
+  value.source = source ?? `defineVocab({
   provider: payload({ baseUrl: 'https://payload.example', collection: '${identity}', auth: { mode: 'none' } }),
   outputs: { items: output().from(response()) },
 })`

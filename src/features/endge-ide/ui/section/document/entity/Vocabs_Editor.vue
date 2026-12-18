@@ -6,13 +6,15 @@ import {
   Code2,
   Database,
   FileJson,
+  LayoutPanelTop,
   Loader2,
   RotateCcw,
   Save,
   Settings2,
   TriangleAlert,
 } from 'lucide-vue-next'
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
 
 import { Button } from '@/components/ui/button'
@@ -33,26 +35,30 @@ import DocumentIdField from '@/features/endge-ide/ui/components/source-document-
 import SourceDocumentEditorShell from '@/features/endge-ide/ui/components/source-document-editor/SourceDocumentEditorShell.vue'
 import SourceFormatButton from '@/features/endge-ide/ui/components/source-document-editor/SourceFormatButton.vue'
 import VocabSourceEditor from '@/features/endge-ide/ui/components/VocabSourceEditor.vue'
+import VocabSourceVisualEditor from '@/features/endge-ide/ui/components/VocabSourceVisualEditor.vue'
 import { useSmartTabSelection } from '@/features/endge-ide/ui/smart-tabs'
 
 interface SourceEditorHandle {
   formatDocument: () => Promise<void>
+  focusOffset: (offset: number) => void
 }
-type VocabEditorTab = 'general' | 'source' | 'artifact' | 'diagnostics'
+type VocabEditorTab = 'general' | 'form' | 'source' | 'artifact' | 'diagnostics'
 const props = defineProps<{ tabContext?: { editor?: RVocabsEditor } }>()
+const { t } = useI18n()
 
-const tabButtons = [
+const tabButtons = computed(() => [
   { id: 'general', label: 'Общее', icon: Settings2 },
+  { id: 'form', label: t('vocabEditor.tabForm'), icon: LayoutPanelTop },
   { id: 'source', label: 'Source', icon: Code2 },
   { id: 'artifact', label: 'Артефакт', icon: FileJson },
   { id: 'diagnostics', label: 'Диагностика', icon: TriangleAlert },
-] as const
+] as const)
 
 const editor = computed<RVocabsEditor | null>(() => props.tabContext?.editor ?? null)
 const activeTab = useSmartTabSelection(
   'editor.active-tab',
-  'source',
-  ['general', 'source', 'artifact', 'diagnostics'] as const,
+  'form',
+  ['general', 'form', 'source', 'artifact', 'diagnostics'] as const,
 )
 const sourceEditorRef = ref<SourceEditorHandle | null>(null)
 const loading = ref(false)
@@ -73,6 +79,17 @@ function selectTab(tab: VocabEditorTab): void {
   activeTab.value = tab
 }
 
+// Форма и Monaco меняют один Source текущего черновика.
+function updateSource(value: string): void {
+  editor.value?.applySourceText(value)
+}
+
+async function openSourceAt(offset: number): Promise<void> {
+  activeTab.value = 'source'
+  await nextTick()
+  sourceEditorRef.value?.focusOffset(offset)
+}
+
 async function loadVocab(): Promise<void> {
   const current = editor.value
   if (!current || !canLoadVocab.value) {
@@ -80,38 +97,40 @@ async function loadVocab(): Promise<void> {
   }
   const vocab = Endge.domain.getVocab(current.id ?? current.identity)
   if (!vocab) {
-    toast.error('Словарь не найден в домене')
+    toast.error(t('vocabEditor.notFound'))
     return
   }
 
   loading.value = true
   try {
+    // Проверяется актуальный Source черновика; authoring-загрузка не использует снимок runtime.
     current.updateSource(vocab)
     Endge.compiler.buildVocab(vocab)
     const docs = await Endge.vocabs.loadVocab(vocab.id ?? vocab.identity, {
       dataMode: 'live',
       throwOnError: true,
+      network: 'full',
     })
     EndgeIDE.modals.openVocabJsonPreview({
       title: current.displayName || current.identity || 'Словарь',
       data: docs,
     })
-    toast.success('Payload загружен, output pipeline выполнен', {
-      description: `items: ${docs.length}`,
+    toast.success(t('vocabEditor.fullLoadDone'), {
+      description: t('vocabEditor.itemsCount', { count: docs.length }),
     })
   }
   catch (error) {
     if (error instanceof AuthInteractionRequiredError) {
-      toast.error('Для загрузки словаря требуется авторизация', {
+      toast.error(t('vocabEditor.authRequired'), {
         description: error.message,
         action: {
-          label: 'Авторизоваться и повторить',
+          label: t('vocabEditor.authorizeAndRetry'),
           onClick: () => void authorizeAndReload(error.profileIdentity),
         },
       })
     }
     else {
-      toast.error('Не удалось выполнить полную загрузку словаря', {
+      toast.error(t('vocabEditor.fullLoadFailed'), {
         description: error instanceof Error ? error.message : String(error),
       })
     }
@@ -127,7 +146,7 @@ async function authorizeAndReload(profileIdentity: string): Promise<void> {
     await loadVocab()
   }
   catch (error) {
-    toast.error('Не удалось завершить вход для словаря', {
+    toast.error(t('vocabEditor.authFailed'), {
       description: error instanceof Error ? error.message : String(error),
     })
   }
@@ -177,7 +196,7 @@ async function save(): Promise<void> {
                 size="icon"
                 class="h-7 w-7"
                 :disabled="!canLoadVocab || loading"
-                aria-label="Полная загрузка словаря"
+                :aria-label="$t('vocabEditor.fullLoad')"
                 @click="loadVocab"
               >
                 <Loader2 v-if="loading" class="size-4 animate-spin" />
@@ -247,11 +266,18 @@ async function save(): Promise<void> {
           </div>
         </div>
       </DocumentGeneralSettingsPanel>
+      <VocabSourceVisualEditor
+        v-else-if="activeTab === 'form'"
+        :source="editor.source"
+        :identity="editor.identity"
+        @update:source="updateSource"
+        @open-source="openSourceAt"
+      />
       <VocabSourceEditor
         v-else-if="activeTab === 'source'"
         ref="sourceEditorRef"
         :model-value="editor.source"
-        @update:model-value="editor.applySourceText"
+        @update:model-value="updateSource"
       />
       <pre v-else-if="activeTab === 'artifact'" class="h-full overflow-auto bg-muted/30 p-4 text-xs">{{ artifactJson }}</pre>
       <EntityProblemsPanel
