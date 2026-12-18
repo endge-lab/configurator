@@ -24,8 +24,8 @@ importers:
         specifier: 0.2.1
         version: 0.2.1(vue@3.5.43(typescript@6.0.3))
       '@endge/ui-vue':
-        specifier: 3.5.1-dev.106
-        version: 3.5.1-dev.106(@endge/core@2.9.0-dev.88(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))(@endge/utils@1.0.0-dev.9)(@raphy-js/raph@1.0.1-dev.55)(vue@3.5.43(typescript@6.0.3))
+        specifier: 3.6.0-dev.107
+        version: 3.6.0-dev.107(@endge/core@2.9.0-dev.88(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))(@endge/utils@1.0.0-dev.9)(@raphy-js/raph@1.0.1-dev.55)(vue@3.5.43(typescript@6.0.3))
       '@endge/utils':
         specifier: 1.0.0-dev.9
         version: 1.0.0-dev.9
@@ -515,8 +515,8 @@ packages:
       vue:
         optional: true
 
-  '@endge/ui-vue@3.5.1-dev.106':
-    resolution: {integrity: sha512-ywTD1RAo+WvLtdssCCvodSOcLM4gIgxXFBsR5t26soaNgoPrfXOuwn7iKd4anZSrdWtHz20CVB4TLIjuuYa/YA==}
+  '@endge/ui-vue@3.6.0-dev.107':
+    resolution: {integrity: sha512-ZN15auvZhj++rrCZTfub7r7RhZgVYAAyyMhgKL+76PIycEEhlxNNupAIsSaiOUfRxGynH/uYjS74yFdf/J2iAg==}
     peerDependencies:
       '@endge/core': 2.9.0-dev.88
       '@endge/utils': '>=1.0.0-dev <2'
@@ -4871,7 +4871,7 @@ snapshots:
     optionalDependencies:
       vue: 3.5.43(typescript@6.0.3)
 
-  '@endge/ui-vue@3.5.1-dev.106(@endge/core@2.9.0-dev.88(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))(@endge/utils@1.0.0-dev.9)(@raphy-js/raph@1.0.1-dev.55)(vue@3.5.43(typescript@6.0.3))':
+  '@endge/ui-vue@3.6.0-dev.107(@endge/core@2.9.0-dev.88(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))(@endge/utils@1.0.0-dev.9)(@raphy-js/raph@1.0.1-dev.55)(vue@3.5.43(typescript@6.0.3))':
     dependencies:
       '@endge/core': 2.9.0-dev.88(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
       '@endge/utils': 1.0.0-dev.9
