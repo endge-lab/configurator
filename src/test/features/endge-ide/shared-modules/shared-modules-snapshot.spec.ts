@@ -31,7 +31,7 @@ describe('общие модули в live domain', () => {
     await expect(service.loadWorkspace({ workspaceIdentity: 'workspace-a' })).rejects.toBeTruthy()
   })
 
-  it('отправляет подключение с ревизией Workspace и публикацию с ETag черновика', async () => {
+  it('отправляет подключение с ревизией Workspace, коммит и откат ревизии с ETag модуля', async () => {
     const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ changed: true, workspaceRevision: 3 }), { status: 200 })))
     vi.stubGlobal('fetch', fetchMock)
     const transport = new ServiceBackendModulesHttpAdapter('https://backend.test/')
@@ -41,12 +41,19 @@ describe('общие модули в live domain', () => {
       credentials: 'include',
       headers: { 'X-Endge-Workspace': 'workspace-a', 'If-Match': '"2"' },
     }))
-    await transport.publishCommit('slot-ui', 7, 'msg', ['queries:x'])
+    await transport.commit('slot-ui', 7, 'msg')
     expect(fetchMock).toHaveBeenLastCalledWith('https://backend.test/api/v1/modules/slot-ui/commits', expect.objectContaining({
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'If-Match': '"draft:7"' },
-      body: JSON.stringify({ message: 'msg', delivered: ['queries:x'] }),
+      headers: { 'Content-Type': 'application/json', 'If-Match': '"module:7"' },
+      body: JSON.stringify({ message: 'msg' }),
     }))
+    await transport.restoreRevision('slot-ui', 'rev-1', 8)
+    expect(fetchMock).toHaveBeenLastCalledWith('https://backend.test/api/v1/modules/slot-ui/revisions/rev-1/restore', expect.objectContaining({
+      method: 'POST',
+      headers: { 'If-Match': '"module:8"' },
+    }))
+    await transport.revisions('slot-ui', { after: 3, upTo: 5 })
+    expect(fetchMock).toHaveBeenLastCalledWith('https://backend.test/api/v1/modules/slot-ui/revisions?limit=200&after=3&upTo=5', expect.anything())
   })
 
   it('передаёт код ошибки Backend для отображения конфликта', async () => {

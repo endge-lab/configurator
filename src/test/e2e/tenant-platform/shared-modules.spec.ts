@@ -69,7 +69,7 @@ test.describe('общие модули в Configurator', () => {
     await expect(panel.getByText('Аэропорты', { exact: true }).first()).toBeVisible()
     await expect(panel.getByRole('treeitem').filter({ has: page.getByRole('button', { name: 'Аэропорт', exact: true }) })).toHaveAttribute('data-tooltip', /vocabs-service:Airport/)
 
-    // Новый документ черновика сразу виден в дереве домена (без публикации).
+    // Новый документ сразу живой: виден в дереве домена и в истории как изменение после коммита.
     const probe = `Probe${Date.now().toString(36)}`
     await panel.getByRole('button', { name: 'Документ', exact: true }).click()
     await page.getByRole('menuitem', { name: 'Тип', exact: true }).click()
@@ -77,7 +77,6 @@ test.describe('общие модули в Configurator', () => {
     await panel.getByRole('button', { name: 'Создать', exact: true }).click()
     await expect(panel.getByRole('button', { name: probe, exact: true })).toBeVisible()
     await expect(page.getByRole('treeitem').filter({ has: page.getByRole('button', { name: probe, exact: true }) }).first()).toBeVisible()
-    await expect(vocabs.getByTestId('module-unpublished')).toBeVisible()
     await expect(panel.getByTestId('module-artifacts')).toHaveCount(0)
     await panel.getByRole('button', { name: probe, exact: true }).click()
     await expect(page.getByRole('tab', { name: new RegExp(probe) })).toBeVisible()
@@ -85,7 +84,12 @@ test.describe('общие модули в Configurator', () => {
 
     await panel.getByRole('tab', { name: 'История', exact: true }).click()
     await expect(panel.getByTestId('module-commit').first()).toHaveAttribute('data-current', 'true')
-    await expect(panel.getByTestId('module-publish')).toBeVisible()
+    await expect(panel.getByTestId('module-commit-create')).toBeVisible()
+    const change = panel.getByTestId('module-revision').filter({ hasText: probe })
+    await expect(change).toHaveAttribute('data-operation', 'create')
+    // Раскрытие коммита показывает его изменения.
+    await panel.getByTestId('module-commit-toggle').first().click()
+    await expect(panel.getByTestId('module-revision').filter({ hasText: 'Аэропорт' }).first()).toBeVisible()
     // Штатная кнопка панели зависимостей показывает использование модуля.
     await page.getByRole('button', { name: 'Показать зависимости документа' }).click()
     const usage = page.getByRole('region', { name: 'Зависимости документа' }).last()
@@ -95,8 +99,8 @@ test.describe('общие модули в Configurator', () => {
     await expect(usage).toContainText('vocabs-service:airport-catalog')
 
     // Синтетический документ удаляется из черновика, чтобы прогон был повторяемым.
-    const draft = await (await request.get(`${BACKEND}/api/v1/modules/vocabs-service/draft`)).json() as { documents: Array<{ identity: string, revision: number }> }
-    const created = draft.documents.find(item => item.identity === probe)
+    const state = await (await request.get(`${BACKEND}/api/v1/modules/vocabs-service/state`)).json() as { documents: Array<{ identity: string, revision: number }> }
+    const created = state.documents.find(item => item.identity === probe)
     expect((await request.patch(`${BACKEND}/api/v1/modules/vocabs-service/documents/types/${probe}`, {
       headers: { 'If-Match': `"${created?.revision}"` },
       data: { deleted: true },

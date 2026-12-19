@@ -1,5 +1,5 @@
 import type { EndgeLiveDomainDocument } from '@endge/core'
-import type { ServiceBackendModulesHttpAdapter, SharedModuleDraft, SharedModuleTransferRequest, SharedModuleUsageReference } from '@/features/endge-ide/adapters/backend/ServiceBackendModulesHttp_Adapter'
+import type { ServiceBackendModulesHttpAdapter, SharedModuleTransferRequest, SharedModuleUsageReference } from '@/features/endge-ide/adapters/backend/ServiceBackendModulesHttp_Adapter'
 
 import { Endge, listSourceReferences, rewriteSourceReferences, SHARED_MODULE_PLAIN_KEYS } from '@endge/core'
 
@@ -124,38 +124,12 @@ export function buildTransferPlan(module: string, selected: readonly { collectio
   return plan
 }
 
-export function transferRequest(plan: TransferPlan, draftSequence: number, options: { targetFolder?: string, exported: boolean, requestId?: string }): SharedModuleTransferRequest {
+export function transferRequest(plan: TransferPlan, changeSequence: number, options: { targetFolder?: string, exported: boolean, requestId?: string }): SharedModuleTransferRequest {
   return {
     requestId: options.requestId ?? crypto.randomUUID(),
-    expectedDraftSequence: draftSequence,
+    expectedChangeSequence: changeSequence,
     ...(options.targetFolder ? { targetFolder: options.targetFolder } : {}),
     documents: plan.documents.map(item => ({ type: item.collection, identity: item.identity, revision: item.revision, exported: options.exported })),
     rewrites: plan.rewrites.map(item => ({ type: item.collection, identity: item.identity, revision: item.revision, source: item.source })),
   }
-}
-
-// Внутренние документы, достижимые от экспортов по графу ссылок Core, доставляются подписчикам.
-export function deliveredClosure(module: string, value: SharedModuleDraft): string[] {
-  const own = new Map(value.documents.map(document => [`${document.type}:${document.identity}`, document]))
-  const pending = value.documents.filter(document => document.exported)
-  const delivered = new Set(pending.map(document => `${document.type}:${document.identity}`))
-  while (pending.length) {
-    const document = pending.pop()!
-    const source = typeof document.data.source === 'string' ? document.data.source : ''
-    const targets = listSourceReferences(document.type, source).map((reference) => {
-      const identity = reference.identity.startsWith(`${module}:`) ? reference.identity.slice(module.length + 1) : reference.identity
-      return `${reference.collection}:${identity}`
-    })
-    if (document.type === 'updates' && typeof document.data.storeIdentity === 'string') {
-      targets.push(`stores:${document.data.storeIdentity}`)
-    }
-    for (const key of targets) {
-      const target = own.get(key)
-      if (target && !delivered.has(key)) {
-        delivered.add(key)
-        pending.push(target)
-      }
-    }
-  }
-  return [...delivered].filter(key => !own.get(key)?.exported)
 }

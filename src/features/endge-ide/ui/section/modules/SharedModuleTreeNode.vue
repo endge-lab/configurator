@@ -2,19 +2,19 @@
 import type { Component } from 'vue'
 import type { CatalogModule } from '@/features/endge-ide/adapters/backend/ServiceBackendModulesHttp_Adapter'
 import { ComponentType, DomainSectionType, Endge } from '@endge/core'
-import { Archive, ChevronDown, ChevronRight, CircleDot, Lock, Package, Play } from 'lucide-vue-next'
+import { Archive, ChevronDown, ChevronRight, Lock, Package, Play } from 'lucide-vue-next'
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getIconComponent } from '@/components/layouts/grid/icons'
 import { useConfiguratorSession } from '@/features/configurator-session/ui/configurator-session-context'
 import { EndgeIDE } from '@/features/endge-ide/EndgeIDE'
 import { moduleDocumentPresentation } from '@/features/endge-ide/services/shared-modules/module-usage-tree'
-import { loadSharedModuleDraft, MODULE_ARTIFACT_VISUAL, MODULE_FOLDER_VISUAL, moduleResourceVisual, sharedModuleDraft } from '@/features/endge-ide/services/shared-modules/shared-module-visuals'
+import { loadSharedModuleState, MODULE_ARTIFACT_VISUAL, MODULE_FOLDER_VISUAL, moduleResourceVisual, sharedModuleState } from '@/features/endge-ide/services/shared-modules/shared-module-visuals'
 
 // Строка каталога модулей в дереве «Инфраструктура → Модули». Подключённые к
 // текущему Workspace модули отмечены play-иконкой; остальные приглушены.
-// Администратор платформы видит структуру черновика (как во вкладке модуля),
-// остальные — опубликованную структуру подключённого модуля.
+// Администратор платформы видит всю текущую структуру (как во вкладке модуля),
+// остальные — доставленную часть подключённого модуля. Изменения живые.
 const props = defineProps<{ entry: CatalogModule, depth: number, active: boolean, rowClass: string | string[], rowStyle: (depth: number) => Record<string, string> }>()
 const emit = defineEmits<{ open: [], contextmenu: [event: MouseEvent], drop: [event: DragEvent] }>()
 const { t } = useI18n()
@@ -28,13 +28,13 @@ const module = computed(() => {
 })
 const { state: sessionState } = useConfiguratorSession()
 const canEdit = computed(() => sessionState.value.status === 'authenticated' && sessionState.value.session.platformAdmin)
-const draft = computed(() => canEdit.value ? sharedModuleDraft(props.entry.identity) : undefined)
+const state = computed(() => canEdit.value ? sharedModuleState(props.entry.identity) : undefined)
 const expanded = ref(false)
 const dragOver = ref(false)
 
 watch([expanded, canEdit], ([open, editor]) => {
-  if (open && editor && !draft.value) {
-    void loadSharedModuleDraft(EndgeIDE.moduleCatalog.transport, props.entry.identity).catch(() => undefined)
+  if (open && editor && !state.value) {
+    void loadSharedModuleState(EndgeIDE.moduleCatalog.transport, props.entry.identity).catch(() => undefined)
   }
 })
 
@@ -50,9 +50,9 @@ const SECTIONS: Record<string, { sectionType: string, docType?: string }> = {
   'i18n-bundles': { sectionType: DomainSectionType.I18nBundles },
   'components': { sectionType: DomainSectionType.Component, docType: ComponentType.SFC },
 }
-// Одинаковая форма структуры для черновика и опубликованного снимка.
+// Одинаковая форма структуры для полного состояния и доставленной части.
 const structure = computed(() => {
-  const value = draft.value
+  const value = state.value
   if (value) {
     return {
       folders: value.folders.map(folder => ({ identity: folder.identity, displayName: folder.displayName, parentIdentity: folder.parentIdentity ?? null })),
@@ -166,7 +166,6 @@ function onDrop(event: DragEvent): void {
       <Package class="size-4 shrink-0 text-teal-600" aria-hidden="true" />
       <span class="truncate">{{ entry.name }}</span>
     </button>
-    <CircleDot v-if="draft?.hasUnpublishedChanges" class="ml-auto size-3 shrink-0 text-amber-500" :data-tooltip="t('sharedModules.hasUnpublished')" :aria-label="t('sharedModules.hasUnpublished')" data-testid="module-unpublished" />
     <Archive v-if="module?.archived" class="size-3.5 shrink-0 text-amber-500" :data-tooltip="t('sharedModules.archivedShort')" :aria-label="t('sharedModules.archivedShort')" />
     <!-- Подключённый модуль отмечен только play-иконкой справа. -->
     <button
@@ -225,7 +224,7 @@ function onDrop(event: DragEvent): void {
       </template>
     </template>
     <p v-if="!rows.length && !structure?.artifacts.length" class="text-xs text-muted-foreground" :style="rowStyle(depth + 1)">
-      {{ draft || module?.commit ? t('sharedModules.emptyStructure') : t('sharedModules.notPublished') }}
+      {{ t('sharedModules.emptyStructure') }}
     </p>
   </template>
 </template>

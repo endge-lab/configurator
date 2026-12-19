@@ -51,7 +51,7 @@ export interface SharedModuleCommitRef {
 
 export interface CatalogModuleCard extends CatalogModule {
   archived: boolean
-  publishedCommit?: SharedModuleCommitRef
+  lastCommit?: SharedModuleCommitRef
   exports: SharedModuleExport[]
 }
 
@@ -111,9 +111,9 @@ export interface SharedModuleCommit {
   id: string
   parentCommitId?: string | null
   sequence: number
-  draftSequence: number
+  changeSequence: number
   message: string
-  operation: 'publish' | 'restore' | 'transfer'
+  operation: 'commit' | 'restore' | 'transfer'
   restoredFromId?: string | null
   contentHash: string
   createdBy: SharedModuleActor
@@ -121,16 +121,34 @@ export interface SharedModuleCommit {
   current: boolean
 }
 
-export interface SharedModuleDraft {
+/** Live state of a module: subscribers see it at once; commits are history checkpoints. */
+export interface SharedModuleState {
   module: CatalogModule & { deletedAt?: string | null }
   archived: boolean
-  draftSequence: number
-  publishedCommit?: SharedModuleCommit | null
-  hasUnpublishedChanges: boolean
+  changeSequence: number
+  lastCommit?: SharedModuleCommit | null
+  hasUncommittedChanges: boolean
   folders: SharedModuleFolder[]
   documents: SharedModuleDocument[]
   resources: SharedModuleResource[]
   artifacts: SharedModuleArtifact[]
+}
+
+/** One change in the module history: a document, folder or resource snapshot. */
+export interface SharedModuleRevision {
+  id: string
+  changeSequence: number
+  kind: 'document' | 'folder' | 'resource'
+  type?: string
+  entityId: string
+  identity: string
+  displayName: string
+  revision: number
+  operation: 'create' | 'update' | 'delete' | 'restore' | 'transfer' | 'history'
+  originWorkspace?: string
+  committed: boolean
+  createdAt: string
+  createdBy: SharedModuleActor & { displayName?: string }
 }
 
 export interface SharedModuleChange {
@@ -167,7 +185,7 @@ export interface SharedModuleUsageWorkspace {
 
 export interface SharedModuleTransferRequest {
   requestId: string
-  expectedDraftSequence: number
+  expectedChangeSequence: number
   targetFolder?: string
   message?: string
   documents: Array<{ type: string, identity: string, revision: number, exported: boolean }>
@@ -330,7 +348,7 @@ export class ServiceBackendModulesHttpAdapter {
     }
   }
 
-  // --- Shared modules: catalog cards, draft, history, usage ---
+  // --- Shared modules: catalog cards, live state, history, usage ---
 
   public async catalog(signal?: AbortSignal): Promise<CatalogModuleCard[]> {
     return (await this._json<{ items: CatalogModuleCard[] }>('', { signal })).items
@@ -340,8 +358,8 @@ export class ServiceBackendModulesHttpAdapter {
     return this._jsonBody('', 'POST', value)
   }
 
-  public async draft(identity: string, signal?: AbortSignal): Promise<SharedModuleDraft> {
-    return this._json(`${this._identity(identity)}/draft`, { signal })
+  public async state(identity: string, signal?: AbortSignal): Promise<SharedModuleState> {
+    return this._json(`${this._identity(identity)}/state`, { signal })
   }
 
   public saveFolder(identity: string, folder: { identity: string, displayName: string, parentIdentity?: string | null, deleted?: boolean }, current?: { identity: string, revision: number }): Promise<SharedModuleFolder> {
@@ -373,8 +391,9 @@ export class ServiceBackendModulesHttpAdapter {
     return this._json(`${this._identity(identity)}/artifacts`, { method: 'POST', body })
   }
 
-  public publishCommit(identity: string, draftSequence: number, message: string, delivered?: string[]): Promise<SharedModuleCommit & { created: boolean }> {
-    return this._jsonBody(`${this._identity(identity)}/commits`, 'POST', { message, ...(delivered ? { delivered } : {}) }, `"draft:${draftSequence}"`)
+  /** Names the current state as a commit; subscribers already see it. */
+  public commit(identity: string, changeSequence: number, message: string): Promise<SharedModuleCommit & { created: boolean }> {
+    return this._jsonBody(`${this._identity(identity)}/commits`, 'POST', { message }, `"module:${changeSequence}"`)
   }
 
   public async commits(identity: string, signal?: AbortSignal): Promise<{ items: SharedModuleCommit[], total: number }> {
@@ -385,8 +404,23 @@ export class ServiceBackendModulesHttpAdapter {
     return this._json(`${this._identity(identity)}/commits/${encodeURIComponent(commit)}/diff`, { signal })
   }
 
-  public restoreCommit(identity: string, commit: string, draftSequence: number): Promise<SharedModuleCommit> {
-    return this._json(`${this._identity(identity)}/commits/${encodeURIComponent(commit)}/restore`, { method: 'POST', headers: { 'If-Match': `"draft:${draftSequence}"` } })
+  public restoreCommit(identity: string, commit: string, changeSequence: number): Promise<SharedModuleCommit> {
+    return this._json(`${this._identity(identity)}/commits/${encodeURIComponent(commit)}/restore`, { method: 'POST', headers: { 'If-Match': `"module:${changeSequence}"` } })
+  }
+
+  /** Module history newest first; after/upTo select the changes of one commit or the uncommitted tail. */
+  public revisions(identity: string, filter: { after?: number, upTo?: number, kind?: string, type?: string, entity?: string, limit?: number } = {}, signal?: AbortSignal): Promise<{ items: SharedModuleRevision[], total: number }> {
+    const query = new URLSearchParams({ limit: String(filter.limit ?? 200) })
+    for (const key of ['after', 'upTo', 'kind', 'type', 'entity'] as const) {
+      if (filter[key] !== undefined && filter[key] !== '') {
+        query.set(key, String(filter[key]))
+      }
+    }
+    return this._json(`${this._identity(identity)}/revisions?${query}`, { signal })
+  }
+
+  public restoreRevision(identity: string, revision: string, changeSequence: number): Promise<{ revision: SharedModuleRevision }> {
+    return this._json(`${this._identity(identity)}/revisions/${encodeURIComponent(revision)}/restore`, { method: 'POST', headers: { 'If-Match': `"module:${changeSequence}"` } })
   }
 
   public async usage(identity: string, filters: { workspace?: string, target?: string } = {}, signal?: AbortSignal): Promise<{ items: SharedModuleUsageWorkspace[], total: number }> {

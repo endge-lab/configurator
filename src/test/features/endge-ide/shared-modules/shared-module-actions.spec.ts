@@ -33,7 +33,7 @@ describe('план «Вынести в модуль»', () => {
     expect(board.source).toContain('note: "type(\'Station\')"')
     expect(plan.rewrites.find(item => item.identity === 'uses-type')?.source).toContain('type(\'slot-ui:Station\')')
     const request = transferRequest(plan, 9, { exported: true, targetFolder: 'stations', requestId: '00000000-0000-4000-8000-000000000001' })
-    expect(request).toMatchObject({ expectedDraftSequence: 9, targetFolder: 'stations', documents: [{ type: 'types', identity: 'Station', revision: 3, exported: true }, { type: 'queries', identity: 'stations', revision: 3, exported: true }] })
+    expect(request).toMatchObject({ expectedChangeSequence: 9, targetFolder: 'stations', documents: [{ type: 'types', identity: 'Station', revision: 3, exported: true }, { type: 'queries', identity: 'stations', revision: 3, exported: true }] })
   })
 
   it('отклоняет виды, которые принадлежат рабочему пространству, и конфликт имени', () => {

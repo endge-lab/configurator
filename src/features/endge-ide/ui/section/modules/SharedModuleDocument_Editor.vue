@@ -11,18 +11,21 @@ import { getIconComponent } from '@/components/layouts/grid/icons'
 import { Button } from '@/components/ui/button'
 import { useConfiguratorSession } from '@/features/configurator-session/ui/configurator-session-context'
 import { EndgeIDE } from '@/features/endge-ide/EndgeIDE'
+import { useEndgeIDEContext } from '@/features/endge-ide/services/context/use-endge-ide-context'
 import { moduleDocumentPresentation } from '@/features/endge-ide/services/shared-modules/module-usage-tree'
+import { loadSharedModuleState } from '@/features/endge-ide/services/shared-modules/shared-module-visuals'
 import SourceDocumentEditorShell from '@/features/endge-ide/ui/components/source-document-editor/SourceDocumentEditorShell.vue'
 import SharedModuleSourceEditor from './SharedModuleSourceEditor.vue'
 
 // Документ общего модуля в обычной отдельной вкладке. Администратор платформы
-// редактирует черновик модуля (область владельца, ревизия документа); остальные
-// пользователи видят опубликованный Source, доставленный подписанному Workspace.
+// редактирует текущее состояние модуля (ревизия документа); сохранение сразу
+// видно всем подписчикам. Остальные видят Source, доставленный их Workspace.
 const props = defineProps<{ module: string, collection: string, identity: string }>()
 const { t } = useI18n()
 const { state: sessionState } = useConfiguratorSession()
 const canEdit = computed(() => sessionState.value.status === 'authenticated' && sessionState.value.session.platformAdmin)
 const transport = EndgeIDE.moduleCatalog.transport
+const context = useEndgeIDEContext()
 const SOURCE_KINDS: Partial<Record<string, SourceKind>> = {
   'types': 'type',
   'queries': 'query',
@@ -54,9 +57,9 @@ watch([() => [props.module, props.collection, props.identity], retry, canEdit], 
   conflict.value = false
   try {
     if (canEdit.value) {
-      const draft = await transport.draft(props.module, request.signal)
-      moduleName.value = draft.module.name
-      document.value = draft.documents.find(item => item.type === props.collection && item.identity === props.identity)
+      const state = await transport.state(props.module, request.signal)
+      moduleName.value = state.module.name
+      document.value = state.documents.find(item => item.type === props.collection && item.identity === props.identity)
     }
     else {
       const module = Endge.domain.sharedModules.get(props.module)
@@ -91,7 +94,12 @@ async function save(): Promise<void> {
       ...(typeof document.value.data.sourceVersion === 'number' ? { sourceVersion: document.value.data.sourceVersion } : {}),
     })
     document.value = saved
-    toast.success(t('sharedModules.draftSaved'), { description: t('sharedModules.draftSavedHint') })
+    toast.success(t('sharedModules.saved'))
+    // Изменение сразу живое: подписанное рабочее пространство перечитывает домен.
+    void loadSharedModuleState(transport, props.module).catch(() => undefined)
+    if (Endge.domain.sharedModules.isConnected(props.module)) {
+      void context.reloadCurrentContext()
+    }
   }
   catch (cause) {
     conflict.value = (cause as { status?: number }).status === 409
@@ -123,7 +131,7 @@ function openModule(): void {
       </nav>
     </template>
     <template #right>
-      <Button v-if="canEdit && document" size="icon" variant="ghost" class="h-7 w-7" :disabled="!dirty || saving" :data-tooltip="t('sharedModules.saveDraft')" :aria-label="t('sharedModules.saveDraft')" @click="save">
+      <Button v-if="canEdit && document" size="icon" variant="ghost" class="h-7 w-7" :disabled="!dirty || saving" :data-tooltip="t('sharedModules.save')" :aria-label="t('sharedModules.save')" @click="save">
         <Loader2 v-if="saving" class="size-4 animate-spin" /><Save v-else class="size-4" />
       </Button>
     </template>

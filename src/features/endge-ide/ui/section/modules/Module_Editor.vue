@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { CatalogModuleCard, CatalogModuleDetail, SharedModuleDraft } from '@/features/endge-ide/adapters/backend/ServiceBackendModulesHttp_Adapter'
+import type { CatalogModuleCard, CatalogModuleDetail, SharedModuleState } from '@/features/endge-ide/adapters/backend/ServiceBackendModulesHttp_Adapter'
+import { Endge } from '@endge/core'
 import { Archive, Check, FolderTree, History, Info, Loader2 } from 'lucide-vue-next'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -10,8 +11,9 @@ import { TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { useConfiguratorSession } from '@/features/configurator-session/ui/configurator-session-context'
 import { EndgeIDE } from '@/features/endge-ide/EndgeIDE'
+import { useEndgeIDEContext } from '@/features/endge-ide/services/context/use-endge-ide-context'
 import { buildModuleUsageTree } from '@/features/endge-ide/services/shared-modules/module-usage-tree'
-import { loadSharedModuleDraft } from '@/features/endge-ide/services/shared-modules/shared-module-visuals'
+import { loadSharedModuleState } from '@/features/endge-ide/services/shared-modules/shared-module-visuals'
 import SettingsNavigationPanel from '@/features/endge-ide/ui/components/settings/SettingsNavigationPanel.vue'
 import SourceDocumentEditorShell from '@/features/endge-ide/ui/components/source-document-editor/SourceDocumentEditorShell.vue'
 import { useSmartTabSelection, useSmartTabViewState } from '@/features/endge-ide/ui/smart-tabs'
@@ -20,15 +22,16 @@ import ModuleStructureSection from './ModuleStructureSection.vue'
 import { useModuleUsage } from './use-module-usage'
 
 // Вкладка модуля: «Основное» (название и описание), «Структура», «История»
-// (публикация и коммиты). Использование — штатная панель зависимостей справа,
+// (ревизии, коммиты и откат). Использование — штатная панель зависимостей справа,
 // подключение к Workspace — контекстное меню модуля в дереве домена.
 const props = defineProps<{ identity: string }>()
 const { t } = useI18n()
 const { state: sessionState } = useConfiguratorSession()
 const canPublish = computed(() => sessionState.value.status === 'authenticated' && sessionState.value.session.platformAdmin)
 const catalog = EndgeIDE.moduleCatalog
+const context = useEndgeIDEContext()
 const entry = shallowRef<CatalogModuleDetail & Partial<CatalogModuleCard>>()
-const draft = shallowRef<SharedModuleDraft>()
+const state = shallowRef<SharedModuleState>()
 const error = ref('')
 const retry = ref(0)
 const name = ref('')
@@ -50,7 +53,7 @@ const usageTree = computed(() => buildModuleUsageTree(
   usage.value.items.value,
   entry.value?.exports ?? [],
 ))
-const archived = computed(() => Boolean((entry.value as { deletedAt?: string | null } | undefined)?.deletedAt) || draft.value?.archived === true)
+const archived = computed(() => Boolean((entry.value as { deletedAt?: string | null } | undefined)?.deletedAt) || state.value?.archived === true)
 const canEdit = computed(() => canPublish.value && !archived.value)
 const dirty = computed(() => !!entry.value && (name.value.trim() !== entry.value.name || description.value.trim() !== (entry.value.description ?? '')))
 
@@ -60,10 +63,10 @@ watch([() => props.identity, retry, canPublish], async ([identity], _previous, o
   error.value = ''
   try {
     const detail = await catalog.transport.detail(identity, request.signal)
-    const loadedDraft = canPublish.value ? await loadSharedModuleDraft(catalog.transport, identity, request.signal) : undefined
+    const loadedState = canPublish.value ? await loadSharedModuleState(catalog.transport, identity, request.signal) : undefined
     if (!request.signal.aborted) {
       entry.value = detail
-      draft.value = loadedDraft
+      state.value = loadedState
     }
   }
   catch (cause) {
@@ -83,6 +86,15 @@ watch([panelVisible, () => props.identity], ([visible]) => {
     void usage.value.reload()
   }
 }, { immediate: true })
+
+// Любое изменение модуля сразу живое: вкладка перечитывает состояние, а
+// подписанное текущее рабочее пространство — домен.
+function onChanged(): void {
+  retry.value++
+  if (Endge.domain.sharedModules.isConnected(props.identity)) {
+    void context.reloadCurrentContext()
+  }
+}
 
 async function saveMetadata(): Promise<void> {
   const value = entry.value
@@ -160,18 +172,18 @@ async function saveMetadata(): Promise<void> {
           v-else-if="activeSection === 'structure'"
           :identity="identity"
           :name="entry.name"
-          :draft="draft"
+          :state="state"
           :can-edit="canEdit"
-          @changed="retry++"
+          @changed="onChanged"
         />
 
         <ModuleHistorySection
           v-else-if="activeSection === 'history'"
           :identity="identity"
-          :draft="draft"
+          :state="state"
           :versions="entry.versions"
           :can-edit="canEdit"
-          @changed="retry++"
+          @changed="onChanged"
         />
       </div>
     </SettingsNavigationPanel>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
-import type { SharedModuleDraft, SharedModuleFolder } from '@/features/endge-ide/adapters/backend/ServiceBackendModulesHttp_Adapter'
+import type { SharedModuleFolder, SharedModuleState } from '@/features/endge-ide/adapters/backend/ServiceBackendModulesHttp_Adapter'
 import { Endge } from '@endge/core'
 import { Check, ChevronDown, ChevronRight, FilePlus, FileUp, FolderPlus, Globe, Lock, Shapes, Trash2 } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
@@ -18,7 +18,7 @@ import { MODULE_ARTIFACT_VISUAL, MODULE_FOLDER_VISUAL, moduleResourceVisual } fr
 // Дерево модуля: строка модуля — корень, папки произвольной вложенности со
 // смешанными видами документов, экспорты и ресурсы. Перенос и переименование
 // папок не меняют ссылки module:entity.
-const props = defineProps<{ identity: string, name: string, draft?: SharedModuleDraft, canEdit: boolean }>()
+const props = defineProps<{ identity: string, name: string, state?: SharedModuleState, canEdit: boolean }>()
 const emit = defineEmits<{ changed: [] }>()
 const { t } = useI18n()
 const transport = EndgeIDE.moduleCatalog.transport
@@ -39,14 +39,14 @@ interface TreeItem {
 
 const published = computed(() => Endge.domain.sharedModules.get(props.identity))
 
-// Draft for platform admins; the published, delivered state for subscribers.
+// Full live state for platform admins; the delivered part for subscribers.
 const source = computed(() => {
-  if (props.draft) {
+  if (props.state) {
     return {
-      folders: props.draft.folders.map(folder => ({ identity: folder.identity, displayName: folder.displayName, parentIdentity: folder.parentIdentity ?? null, folder })),
-      documents: props.draft.documents.map(document => ({ collection: document.type, identity: document.identity, displayName: document.displayName, folderIdentity: document.folderIdentity ?? null, exported: document.exported, revision: document.revision })),
-      resources: props.draft.resources.map(resource => ({ id: resource.id, kind: resource.kind, label: resource.label, contract: resource.contract, folderIdentity: resource.folderIdentity ?? null, revision: resource.revision })),
-      artifacts: props.draft.artifacts,
+      folders: props.state.folders.map(folder => ({ identity: folder.identity, displayName: folder.displayName, parentIdentity: folder.parentIdentity ?? null, folder })),
+      documents: props.state.documents.map(document => ({ collection: document.type, identity: document.identity, displayName: document.displayName, folderIdentity: document.folderIdentity ?? null, exported: document.exported, revision: document.revision })),
+      resources: props.state.resources.map(resource => ({ id: resource.id, kind: resource.kind, label: resource.label, contract: resource.contract, folderIdentity: resource.folderIdentity ?? null, revision: resource.revision })),
+      artifacts: props.state.artifacts,
     }
   }
   const module = published.value
@@ -195,7 +195,7 @@ function createResource(): Promise<void> {
   })
 }
 
-const artifactExports = computed(() => props.draft?.artifacts.find(item => item.id === resourceForm.value.artifactId)?.manifest.exports ?? [])
+const artifactExports = computed(() => props.state?.artifacts.find(item => item.id === resourceForm.value.artifactId)?.manifest.exports ?? [])
 
 function uploadArtifact(event: Event): void {
   const file = (event.target as HTMLInputElement).files?.[0]
@@ -320,7 +320,7 @@ function open(item: TreeItem): void {
           <option value="">
             {{ resourceForm.kind === 'renderer' ? t('sharedModules.chooseArtifact') : t('sharedModules.declarative') }}
           </option>
-          <option v-for="artifact in draft?.artifacts ?? []" :key="artifact.id" :value="artifact.id">
+          <option v-for="artifact in state?.artifacts ?? []" :key="artifact.id" :value="artifact.id">
             {{ artifact.manifest.exports.map(item => item.id).join(', ') }}
           </option>
         </select>
@@ -338,7 +338,7 @@ function open(item: TreeItem): void {
 
     <div role="tree" :aria-label="t('sharedModules.structure')">
       <p v-if="!tree.length" class="py-1 text-sm text-muted-foreground" role="status">
-        {{ draft || published ? t('sharedModules.emptyStructure') : t('sharedModules.structureUnavailable') }}
+        {{ state || published ? t('sharedModules.emptyStructure') : t('sharedModules.structureUnavailable') }}
       </p>
       <div
         v-for="item in tree"
