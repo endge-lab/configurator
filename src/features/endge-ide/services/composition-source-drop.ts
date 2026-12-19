@@ -14,7 +14,7 @@ export interface CompositionDropPayloadItem {
 
 export type CompositionDropDescriptor
   = | { target: 'data', kind: 'store' | 'vocab', fallbackName: string, skipDuplicate: true }
-    | { target: 'resources', kind: 'style' | 'i18n', fallbackName: string, skipDuplicate: true }
+    | { target: 'resources', kind: 'style' | 'i18n' | 'module-resource', fallbackName: string, skipDuplicate: true }
     | { target: 'runtimes', kind: 'filter' | 'query' | 'component' | 'composition', fallbackName: string, skipDuplicate: false }
 
 export interface CompositionDropPlan {
@@ -33,6 +33,11 @@ export function resolveCompositionDropDescriptor(
 
   const sectionType = String(item.sectionType ?? '')
   const docType = String(item.docType ?? '')
+
+  // Ресурс подключённого общего модуля: resource('module:export').
+  if (item.kind === 'module-resource') {
+    return { target: 'resources', kind: 'module-resource', fallbackName: 'resource', skipDuplicate: true }
+  }
 
   if (sectionType === DomainSectionType.Style) {
     return { target: 'resources', kind: 'style', fallbackName: 'style', skipDuplicate: true }
@@ -83,6 +88,9 @@ export function buildCompositionDropPlan(
       .filter((item): item is Extract<typeof item, { identity: string }> =>
         item.scopePath === 'scope_default' && 'identity' in item)
       .map(item => `resources:${item.kind}:${item.identity}`),
+    ...document.resources
+      .filter(item => item.scopePath === 'scope_default' && item.kind === 'module-resource')
+      .map(item => `resources:module-resource:${(item as { reference: string }).reference}`),
   ])
   let duplicateCount = 0
   let unsupportedCount = 0

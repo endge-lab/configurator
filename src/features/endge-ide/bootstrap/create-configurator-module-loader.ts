@@ -7,8 +7,10 @@ import * as vueI18n from 'vue-i18n'
 import * as router from 'vue-router'
 import { ServiceBackendModulesHttpAdapter } from '@/features/endge-ide/adapters/backend/ServiceBackendModulesHttp_Adapter'
 
+// Legacy module(identity, version) references load exact catalog versions; shared
+// module resources load only the implementation published for the connected module.
 export function createConfiguratorModuleLoader(backendURL: string) {
-  return new ServiceBackendModulesHttpAdapter(backendURL).loader(async () => ({
+  const host = async () => ({
     core,
     uiVue,
     vue,
@@ -17,5 +19,11 @@ export function createConfiguratorModuleLoader(backendURL: string) {
     raph,
     vueI18n,
     router,
-  }))
+  })
+  return uiVue.createVueSharedResourceLoader({
+    backendURL,
+    host,
+    workspace: () => core.Endge.workspace.isLoaded ? core.Endge.workspace.current.identity : null,
+    fallback: new ServiceBackendModulesHttpAdapter(backendURL).loader(host),
+  })
 }

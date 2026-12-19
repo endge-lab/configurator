@@ -98,6 +98,8 @@ function resolveLucideIcon(iconRaw: unknown): Component | null {
   return component
 }
 
+const OWNER_SEPARATOR = '›'
+
 function getIconComponent(tab: SmartTabRef): Component | null {
   return resolveLucideIcon(getTabIconRaw(tab))
 }
@@ -268,6 +270,16 @@ watch(contextMenu, (v) => {
                   @contextmenu="openContextMenu($event, tab.id)"
                   @dblclick="tabsApi.pinTab(tab.id)"
                 >
+                  <span
+                    v-if="typeof tab.meta?.ownerLabel === 'string'"
+                    class="flex min-w-4 max-w-[9rem] shrink items-center gap-1 text-muted-foreground"
+                    :title="tab.meta.ownerLabel"
+                    data-testid="tab-owner"
+                  >
+                    <component :is="resolveLucideIcon(tab.meta?.ownerIcon)" v-if="resolveLucideIcon(tab.meta?.ownerIcon)" class="size-4 shrink-0" :class="tab.meta?.ownerIconClass" aria-hidden="true" />
+                    <span class="truncate text-sm">{{ tab.meta.ownerLabel }}</span>
+                    <span class="shrink-0" aria-hidden="true">{{ OWNER_SEPARATOR }}</span>
+                  </span>
                   <span
                     v-if="getIconComponent(tab)"
                     class="relative size-4 shrink-0"

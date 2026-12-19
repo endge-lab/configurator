@@ -30,6 +30,8 @@ test('publishes versions and renders the selected composition with its module', 
   await moduleNode.click()
   await expect(page.getByRole('tab', { name: moduleName, exact: true })).toBeVisible()
   const editor = page.getByRole('tabpanel', { name: moduleName })
+  // Версии ZIP показываются в блоке устаревшего режима раздела «Основное».
+  await editor.getByText('Версии ZIP (устаревший режим)').click()
   await expect(editor.getByText('0.1.0-dev.1', { exact: true })).toBeVisible()
   await editor.getByRole('button', { name: 'Добавить версию' }).click()
   const publish = page.getByRole('dialog', { name: 'Добавить версию' })

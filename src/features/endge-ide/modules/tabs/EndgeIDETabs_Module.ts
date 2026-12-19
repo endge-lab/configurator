@@ -35,8 +35,10 @@ import {
   getDomainDocumentDescriptor,
   isExternallyManaged,
   isSystemManaged,
+  parseQualifiedReference,
   QueryType,
   readOnlyDocument,
+  REFERENCE_TARGET_COLLECTIONS,
 } from '@endge/core'
 import { defineAsyncComponent, effectScope, markRaw, reactive, shallowRef, watch } from 'vue'
 
@@ -96,6 +98,7 @@ import { resolveDiagnosticsDocumentTarget } from '@/features/endge-ide/services/
 import { DocumentMetadataSession as DocumentMetadataEditorSession } from '@/features/endge-ide/services/document-metadata-session'
 import { getDomainDocumentPath } from '@/features/endge-ide/services/domain/domain-document-path'
 import { getComponentSFCPresentationKind, getDomainDocumentLabel } from '@/features/endge-ide/services/domain/domain-entity-presentation'
+import { moduleDocumentPresentation } from '@/features/endge-ide/services/shared-modules/module-usage-tree'
 import { resolveSourceReferenceDocumentTarget } from '@/features/endge-ide/services/source-reference/source-reference-document-target'
 import {
   ENDGE_IDE_STANDALONE_WORKSPACE_WIDGET_IDS,
@@ -234,6 +237,7 @@ const VIEW_ID_FACET_DOCUMENT = 'endge-facet-document' as const
 const VIEW_ID_USER_SETTINGS = 'endge-user-settings' as const
 const VIEW_ID_WORKSPACE_SETTINGS = 'endge-workspace-settings' as const
 const VIEW_ID_CATALOG_MODULE = 'endge-catalog-module' as const
+const VIEW_ID_SHARED_MODULE_DOCUMENT = 'endge-shared-module-document' as const
 const VIEW_ID_SFC_PLAYGROUND = 'endge-sfc-playground' as const
 const VIEW_ID_DEMONSTRATION = 'endge-demonstration' as const
 
@@ -914,6 +918,20 @@ export class EndgeIDETabs_Module {
    * Открывает внешний документ из semantic source reference.
    */
   public openSourceReference(reference: SourceDocumentReference): boolean {
+    // Ссылки общих модулей открывают оригинал у владельца-модуля одной вкладкой.
+    const qualified = parseQualifiedReference(reference.identity)
+    if (qualified) {
+      const module = Endge.domain.sharedModules.get(qualified.module)
+      const collection = reference.target === 'module-resource' ? null : REFERENCE_TARGET_COLLECTIONS[reference.target]
+      if (module && collection && module.documents[collection]?.some(item => item.identity === qualified.entity)) {
+        this.openSharedModuleDocument(module, collection, { identity: qualified.entity })
+        return true
+      }
+      if (reference.target === 'module-resource' || module) {
+        this.openCatalogModule({ id: qualified.module, identity: qualified.module, name: module?.name ?? qualified.module, description: '', revision: 0 })
+        return true
+      }
+    }
     const target = resolveSourceReferenceDocumentTarget(reference)
     if (!target) {
       toast.warning('Документ не найден', {
@@ -978,6 +996,35 @@ export class EndgeIDETabs_Module {
       payload: { identity: entry.identity },
       closable: true,
       meta: { icon: presentation.icon, iconClass: `${DOCUMENT_ICON_SIZES.tab} ${presentation.colorClass}` },
+    }, { activate })
+  }
+
+  public sharedModuleDocumentTabId(module: string, collection: string, identity: string): string {
+    return `module-document:${encodeURIComponent(module)}:${collection}:${encodeURIComponent(identity)}`
+  }
+
+  /**
+   * Открывает документ общего модуля отдельной вкладкой по идентичности оригинала:
+   * из дерева модуля, поиска, потребителя или панели использований — одна вкладка.
+   * Заголовок: иконка и имя модуля, разделитель, иконка вида и имя документа.
+   */
+  public openSharedModuleDocument(module: { identity: string, name: string }, collection: string, document: { identity: string, displayName?: string }, activate = true): void {
+    const presentation = DOCUMENT_AUXILIARY_PRESENTATION.catalogModule
+    const kind = moduleDocumentPresentation(collection, document.identity)
+    this.openTab({
+      id: this.sharedModuleDocumentTabId(module.identity, collection, document.identity),
+      label: document.displayName || document.identity,
+      viewId: VIEW_ID_SHARED_MODULE_DOCUMENT,
+      payload: { module: module.identity, collection, identity: document.identity },
+      closable: true,
+      meta: {
+        icon: kind.icon,
+        iconClass: `${DOCUMENT_ICON_SIZES.tab} ${kind.colorClass}`,
+        ownerLabel: module.name || module.identity,
+        ownerIcon: presentation.icon,
+        ownerIconClass: presentation.colorClass,
+        title: `${module.identity}:${document.identity}`,
+      },
     }, { activate })
   }
 
@@ -1121,6 +1168,7 @@ export class EndgeIDETabs_Module {
     return {
       'action': 'Action',
       'auth-profile': 'Auth profile',
+      'module-resource': 'Module resource',
       'component': 'Component',
       'composition': 'Composition',
       'computation': 'Computation',
@@ -1193,6 +1241,11 @@ export class EndgeIDETabs_Module {
     this._tabsApi.viewRegistry.register(VIEW_ID_CATALOG_MODULE, tab => ({
       component: markRaw(ModuleEditor),
       props: { identity: tab.payload?.identity },
+    }))
+    const SharedModuleDocumentEditor = defineAsyncComponent(() => import('@/features/endge-ide/ui/section/modules/SharedModuleDocument_Editor.vue'))
+    this._tabsApi.viewRegistry.register(VIEW_ID_SHARED_MODULE_DOCUMENT, tab => ({
+      component: markRaw(SharedModuleDocumentEditor),
+      props: { module: tab.payload?.module, collection: tab.payload?.collection, identity: tab.payload?.identity },
     }))
     this._tabsApi.viewRegistry.register(
       VIEW_ID_SFC_PLAYGROUND,

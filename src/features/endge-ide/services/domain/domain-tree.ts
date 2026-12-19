@@ -154,12 +154,19 @@ function isTemporaryEntity(entity: unknown): boolean {
   return (entity as { isTemporary?: boolean } | null | undefined)?.isTemporary === true
 }
 
-// Исключаем удалённые из списков.
+// Документы общих модулей принадлежат модулю и показываются под его строкой,
+// а не в папках рабочего пространства.
+function isSharedModuleDocument(entity: unknown): boolean {
+  const id = (entity as { id?: unknown } | null | undefined)?.id
+  return id != null && Endge.domain.sharedModules.ownerById(String(id)) !== undefined
+}
+
+// Исключаем удалённые и чужие по владельцу документы из списков Workspace.
 export function withoutDeleted<T>(list: T[] | undefined): T[] {
   if (!Array.isArray(list)) {
     return []
   }
-  return list.filter(e => !isDeleted(e as { deletedAt?: string | null }) && !isTemporaryEntity(e))
+  return list.filter(e => !isDeleted(e as { deletedAt?: string | null }) && !isTemporaryEntity(e) && !isSharedModuleDocument(e))
 }
 
 export function getFolderParent(f: { parent?: string | number | null, parentId?: string | number }): string | number | null {

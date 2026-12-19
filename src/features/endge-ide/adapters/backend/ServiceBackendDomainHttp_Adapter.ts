@@ -501,6 +501,18 @@ function isLiveSnapshot(value: UnknownRecord, workspaceIdentity: string): value 
   }
 
   return SNAPSHOT_DOCUMENT_KEYS.every(key => Array.isArray(documents[key]) && documents[key].every(isLiveDocument))
+    && (value.modules === undefined || (Array.isArray(value.modules) && value.modules.every(isLiveSharedModule)))
+}
+
+// Published state of a connected shared module; documents use the same DTO as the workspace.
+function isLiveSharedModule(value: unknown): boolean {
+  return isRecord(value)
+    && stringValue(value.identity).length > 0
+    && typeof value.archived === 'boolean'
+    && isRecord(value.documents)
+    && Object.values(value.documents).every(items => Array.isArray(items) && items.every(isLiveDocument))
+    && Array.isArray(value.resources)
+    && Array.isArray(value.folders)
 }
 
 function isLiveDocument(value: unknown): boolean {

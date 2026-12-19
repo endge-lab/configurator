@@ -4,9 +4,6 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-overrides:
-  '@endge/ui-vue>@endge/core': 2.9.0-dev.88
-
 importers:
 
   .:
@@ -15,17 +12,17 @@ importers:
         specifier: ^7.29.11
         version: 7.29.15
       '@endge/computation-sandbox':
-        specifier: 1.0.3-dev.11
-        version: 1.0.3-dev.11(@endge/core@2.9.0-dev.88(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))
+        specifier: 1.0.4-dev.12
+        version: 1.0.4-dev.12(@endge/core@2.10.0-dev.89(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))
       '@endge/core':
-        specifier: 2.9.0-dev.88
-        version: 2.9.0-dev.88(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
+        specifier: 2.10.0-dev.89
+        version: 2.10.0-dev.89(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
       '@endge/integration-api':
         specifier: 0.2.1
         version: 0.2.1(vue@3.5.43(typescript@6.0.3))
       '@endge/ui-vue':
-        specifier: 3.6.0-dev.107
-        version: 3.6.0-dev.107(@endge/core@2.9.0-dev.88(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))(@endge/utils@1.0.0-dev.9)(@raphy-js/raph@1.0.1-dev.55)(vue@3.5.43(typescript@6.0.3))
+        specifier: 3.7.0-dev.108
+        version: 3.7.0-dev.108(@endge/core@2.10.0-dev.89(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))(@endge/utils@1.0.0-dev.9)(@raphy-js/raph@1.0.1-dev.55)(vue@3.5.43(typescript@6.0.3))
       '@endge/utils':
         specifier: 1.0.0-dev.9
         version: 1.0.0-dev.9
@@ -493,13 +490,13 @@ packages:
       oxlint:
         optional: true
 
-  '@endge/computation-sandbox@1.0.3-dev.11':
-    resolution: {integrity: sha512-XeZDYIUxEPOyOA6ZHi1g06DM68SEV7Bif2whElGiH1ua9VMdz7Ot2nr4JlfIjCgvUHTSz7AxjABT6jgG44MBOw==}
+  '@endge/computation-sandbox@1.0.4-dev.12':
+    resolution: {integrity: sha512-bt7pAP2b8nVL76KVnhxz47W0sBv3Hie5+Jv5dF1U+bRyGuVwrfCoizQjQfDKp9ICiM9Q0P77IpoUMLHnM/oiOw==}
     peerDependencies:
-      '@endge/core': '>=1.0.0-dev.4 <2 || >=1.1.0-dev.13 <2 || >=2.0.0-dev.76 <3 || ^2.9.0-dev.88'
+      '@endge/core': '>=1.0.0-dev.4 <2 || >=1.1.0-dev.13 <2 || >=2.0.0-dev.76 <3 || ^2.9.0-dev.88 || ^2.10.0-dev.89'
 
-  '@endge/core@2.9.0-dev.88':
-    resolution: {integrity: sha512-DTgoIqUtsTTRsUCfSopIvt+1lTSWzDoQJAUpupQZzknu7lKQE2Uh71sYTyftXT8aV219VDaqCessrSm5QG4JEA==}
+  '@endge/core@2.10.0-dev.89':
+    resolution: {integrity: sha512-MIWDVvDhHXE0KlUDRaBuA/Nyk8TcEbY67Z/I7s8bknZ03iVfv6/vkcrEJ8e30/EO6D/cTRi6ZJh33U4Wqah6fw==}
     peerDependencies:
       '@raphy-js/raph': '>=1.0.0-dev.18 <2 || >=1.0.1-dev.25 <2'
       class-transformer: ^0.5.1
@@ -515,10 +512,10 @@ packages:
       vue:
         optional: true
 
-  '@endge/ui-vue@3.6.0-dev.107':
-    resolution: {integrity: sha512-ZN15auvZhj++rrCZTfub7r7RhZgVYAAyyMhgKL+76PIycEEhlxNNupAIsSaiOUfRxGynH/uYjS74yFdf/J2iAg==}
+  '@endge/ui-vue@3.7.0-dev.108':
+    resolution: {integrity: sha512-4KU1wej6S6raIfZJECz7J1dgPsCls8zpm5SdBjK1EcvMrd5eevn5c5dBBOs74/88eDCE1BRSWSBr5kli5TUmyg==}
     peerDependencies:
-      '@endge/core': 2.9.0-dev.88
+      '@endge/core': ^2.1.0-dev.79 || ^2.4.0-dev.82 || ^2.6.0-dev.84 || ^2.7.0-dev.85 || ^2.8.0-dev.87 || ^2.9.0-dev.88 || ^2.10.0-dev.89
       '@endge/utils': '>=1.0.0-dev <2'
       '@raphy-js/raph': '>=1.0.0-dev.18 <2 || >=1.0.1-dev.25 <2'
       vue: ^3.3.0
@@ -4113,6 +4110,7 @@ packages:
 
   tw-animate-css@1.4.0:
     resolution: {integrity: sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ==}
+    deprecated: Versions prior to 1.5.0 are no longer maintained. Please update to version 1.5.0+
 
   type-check@0.4.0:
     resolution: {integrity: sha512-XleUoc9uwGXqjWwXaUTZAmzMcFZ5858QA2vvx1Ur5xIcixXIP+8LnFDgRplU30us6teqdlskFfu+ae4K79Ooew==}
@@ -4829,14 +4827,14 @@ snapshots:
     optionalDependencies:
       eslint: 10.9.1(jiti@2.7.0)
 
-  '@endge/computation-sandbox@1.0.3-dev.11(@endge/core@2.9.0-dev.88(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))':
+  '@endge/computation-sandbox@1.0.4-dev.12(@endge/core@2.10.0-dev.89(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))':
     dependencies:
-      '@endge/core': 2.9.0-dev.88(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
+      '@endge/core': 2.10.0-dev.89(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
       '@jitl/quickjs-ng-wasmfile-release-sync': 0.32.0
       quickjs-emscripten-core: 0.32.0
       typescript: 6.0.3
 
-  '@endge/core@2.9.0-dev.88(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)':
+  '@endge/core@2.10.0-dev.89(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)':
     dependencies:
       '@babel/generator': 7.29.7
       '@babel/parser': 7.29.15
@@ -4871,9 +4869,9 @@ snapshots:
     optionalDependencies:
       vue: 3.5.43(typescript@6.0.3)
 
-  '@endge/ui-vue@3.6.0-dev.107(@endge/core@2.9.0-dev.88(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))(@endge/utils@1.0.0-dev.9)(@raphy-js/raph@1.0.1-dev.55)(vue@3.5.43(typescript@6.0.3))':
+  '@endge/ui-vue@3.7.0-dev.108(@endge/core@2.10.0-dev.89(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))(@endge/utils@1.0.0-dev.9)(@raphy-js/raph@1.0.1-dev.55)(vue@3.5.43(typescript@6.0.3))':
     dependencies:
-      '@endge/core': 2.9.0-dev.88(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
+      '@endge/core': 2.10.0-dev.89(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
       '@endge/utils': 1.0.0-dev.9
       '@lucide/vue': 1.46.0(vue@3.5.43(typescript@6.0.3))
       '@nova-lab/core': 1.2.2-dev.274

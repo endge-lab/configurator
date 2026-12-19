@@ -103,6 +103,17 @@ async function publish(): Promise<void> {
               </li>
             </ul>
           </details>
+          <details v-if="result.delivery.report?.length" data-testid="delivery-report">
+            <summary class="cursor-pointer">
+              {{ t('releaseBuild.inclusionReport', { count: result.delivery.report.length }) }}
+            </summary>
+            <ul class="mt-2 max-h-48 space-y-1 overflow-y-auto">
+              <li v-for="(entry, index) in result.delivery.report" :key="index" class="grid gap-0.5">
+                <code class="break-all">{{ entry.item }}</code>
+                <span class="text-muted-foreground">{{ entry.reason }}</span>
+              </li>
+            </ul>
+          </details>
         </div>
         <p v-else class="text-xs text-muted-foreground">
           {{ t('releaseBuild.currentContext') }}
