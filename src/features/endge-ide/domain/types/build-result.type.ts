@@ -9,5 +9,8 @@ export interface BuildResult {
   delivery?: {
     facets: Readonly<Record<string, string>>[]
     embeddedModules: string[] | null
+    // Shared module resources embedded into the bundle and the reasons of every included item.
+    sharedResources?: string[]
+    report?: Array<{ item: string, kind: 'module' | 'resource' | 'artifact', reason: string }>
   }
 }

@@ -188,6 +188,20 @@ function buildScopeContents(
     }))
   }
   for (const resource of payload.resources.filter(item => item.scopePath === scopePath)) {
+    if (resource.kind === 'module-resource') {
+      dependencies.push(makeNode({
+        id: `${compositionNodeId(address)}:resource:${resource.path}`,
+        parentId: dependencyGroupId,
+        kind: 'resource',
+        title: `${resource.name}: ${resource.reference}`,
+        entityType: resource.kind,
+        identity: resource.reference,
+        composition: address,
+        scopePath,
+        resourcePath: resource.path,
+      }))
+      continue
+    }
     if (resource.kind === 'operation-history') {
       dependencies.push(makeNode({
         id: `${compositionNodeId(address)}:resource:${resource.path}`,

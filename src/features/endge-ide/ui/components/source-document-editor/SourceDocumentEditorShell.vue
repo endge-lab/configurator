@@ -59,7 +59,7 @@ const dependencySplitRatio = useSmartTabViewState<number>(
 
       <div class="source-document-editor-shell__right">
         <slot v-if="Endge.mode !== 'debugger'" name="right" />
-        <TooltipProvider v-if="documentType">
+        <TooltipProvider v-if="documentType || dependencyTree">
           <div class="ml-2 flex items-center rounded-md border bg-muted/40 p-0.5">
             <DocumentDependenciesToggle
               :open="dependenciesVisible"
@@ -72,7 +72,7 @@ const dependencySplitRatio = useSmartTabViewState<number>(
 
     <main class="source-document-editor-shell__content">
       <SourceEditorSplitView
-        v-if="documentType && identity"
+        v-if="(documentType || dependencyTree) && identity"
         v-model:ratio="dependencySplitRatio"
         :output-visible="dependenciesVisible"
         separator-label="Изменить ширину редактора и панели зависимостей"

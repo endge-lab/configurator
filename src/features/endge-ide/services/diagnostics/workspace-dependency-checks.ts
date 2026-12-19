@@ -1,7 +1,7 @@
 import type { CompositionProgramPayload, DiagnosticsEntityRef, DiagnosticsProblemInput, EndgeConfiguration, ModuleReference } from '@endge/core'
 import type { ServiceBackendModulesHttpAdapter } from '@/features/endge-ide/adapters/backend/ServiceBackendModulesHttp_Adapter'
 
-import { Endge, isModuleReference, parseModuleRendererSelection } from '@endge/core'
+import { Endge, isModuleReference, isSharedResourceSelection, parseModuleRendererSelection } from '@endge/core'
 
 interface ModuleUse {
   entityRef: DiagnosticsEntityRef
@@ -150,6 +150,10 @@ function collectModuleUses(): ModuleUse[] {
 
   function addRenderers(entityRef: DiagnosticsEntityRef, renderers: EndgeConfiguration['defaultRenderers']): void {
     for (const [tag, renderer] of Object.entries(renderers ?? {})) {
+      // Shared resources are checked by the compiler and the shared module settings.
+      if (isSharedResourceSelection(renderer)) {
+        continue
+      }
       uses.push({
         entityRef,
         reference: renderer,
@@ -161,6 +165,9 @@ function collectModuleUses(): ModuleUse[] {
 
   function addTimelinePresets(entityRef: DiagnosticsEntityRef, presets: EndgeConfiguration['timelinePresets']): void {
     for (const [index, reference] of (presets ?? []).entries()) {
+      if (isSharedResourceSelection(reference)) {
+        continue
+      }
       uses.push({
         entityRef,
         reference,

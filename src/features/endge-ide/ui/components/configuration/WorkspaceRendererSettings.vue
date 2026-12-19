@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import type { EndgeConfiguration, EndgeConfigurationPatch, EndgeSFCRendererTag, ModuleRendererReference, ModuleTimelinePresetReference } from '@endge/core'
-import { ENDGE_SFC_RENDERER_TAGS, isEndgeSFCRendererTag } from '@endge/core'
-import { computed, onMounted, ref, watch } from 'vue'
+import type { EndgeConfiguration, EndgeConfigurationPatch, EndgeSFCRendererTag, WorkspaceRendererReference, WorkspaceTimelinePresetReference } from '@endge/core'
+import { Endge, ENDGE_SFC_RENDERER_TAGS, isEndgeSFCRendererTag, isSharedResourceSelection } from '@endge/core'
+import { computed, onScopeDispose, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { EndgeIDE } from '@/features/endge-ide/EndgeIDE'
 
 const props = defineProps<{ disabled?: boolean, facet?: boolean }>()
 const model = defineModel<EndgeConfiguration['defaultRenderers']>()
@@ -14,41 +13,73 @@ const overrides = defineModel<EndgeConfigurationPatch['defaultRenderers']>('over
 const timelinePresets = defineModel<EndgeConfiguration['timelinePresets']>('timelinePresets')
 const defaultTimelinePreset = defineModel<string>('defaultTimelinePreset')
 interface RendererOption {
-  reference: ModuleRendererReference
+  reference: WorkspaceRendererReference
   label: string
+  module: string
 }
 interface TimelinePresetOption {
-  reference: ModuleTimelinePresetReference
+  reference: WorkspaceTimelinePresetReference
   label?: string
+  module?: string
 }
-const options = ref<Partial<Record<EndgeSFCRendererTag, RendererOption[]>>>({})
-const catalogPresets = ref<TimelinePresetOption[]>([])
 const search = ref('')
-const catalog = EndgeIDE.moduleCatalog
-const error = ref('')
 const { t } = useI18n()
 
-function selectionKey(reference: ModuleRendererReference): string {
-  return `${reference.identity}@${reference.version}:${reference.rendererId}`
+// Options come only from shared modules connected to the workspace. Connecting a
+// module or listing its resource never applies it: the workspace default is a
+// separate explicit choice stored by stable reference without a version.
+const domainRevision = ref(0)
+onScopeDispose(Endge.domain.subscribe(() => {
+  domainRevision.value += 1
+}))
+
+const options = computed(() => {
+  void domainRevision.value
+  const choices: Partial<Record<EndgeSFCRendererTag, RendererOption[]>> = {}
+  for (const { module, resource } of Endge.domain.sharedModules.resources()) {
+    const tag = resource.kind === 'renderer' ? resource.contract.replace(/^sfc-renderer:/, '') : ''
+    if (isEndgeSFCRendererTag(tag)) {
+      (choices[tag] ??= []).push({ reference: { resource: `${module.identity}:${resource.id}` }, label: `${resource.label} · ${module.name}`, module: module.identity })
+    }
+  }
+  return choices
+})
+
+const sharedPresets = computed<TimelinePresetOption[]>(() => {
+  void domainRevision.value
+  return Endge.domain.sharedModules.resources('timeline-preset').map(({ module, resource }) => ({
+    reference: { resource: `${module.identity}:${resource.id}`, name: String(resource.definition?.name ?? resource.id) },
+    label: `${resource.label} · ${module.name}`,
+    module: module.identity,
+  }))
+})
+
+function selectionKey(reference: WorkspaceRendererReference): string {
+  return isSharedResourceSelection(reference) ? `resource:${reference.resource}` : `${reference.identity}@${reference.version}:${reference.rendererId}`
 }
 
-function presetKey({ name, identity, version }: ModuleTimelinePresetReference): string {
-  return `${identity}@${version}:${name}`
+function presetKey(reference: WorkspaceTimelinePresetReference): string {
+  return isSharedResourceSelection(reference) ? `resource:${reference.resource}` : `${reference.identity}@${reference.version}:${reference.name}`
+}
+
+// A legacy pinned version stays visible and keeps working until it is replaced.
+function legacyLabel(reference: WorkspaceRendererReference | WorkspaceTimelinePresetReference): string {
+  return isSharedResourceSelection(reference) ? reference.resource : `${reference.identity}@${reference.version} · ${t('moduleCatalog.legacyVersion')}`
 }
 
 const presetOptions = computed(() => {
-  const entries = new Map(catalogPresets.value.map(option => [presetKey(option.reference), option]))
+  const entries = new Map(sharedPresets.value.map(option => [presetKey(option.reference), option]))
   for (const reference of timelinePresets.value ?? []) {
     const key = presetKey(reference)
     if (!entries.has(key)) {
-      entries.set(key, { reference })
+      entries.set(key, { reference, label: legacyLabel(reference) })
     }
   }
   return [...entries.values()]
 })
 const selectedPresetKeys = computed(() => new Set(timelinePresets.value?.map(presetKey)))
 
-function selectPreset(reference: ModuleTimelinePresetReference, selected: boolean): void {
+function selectPreset(reference: WorkspaceTimelinePresetReference, selected: boolean): void {
   const previous = timelinePresets.value ?? []
   if (!selected && !selectedPresetKeys.value.has(presetKey(reference))) {
     return
@@ -68,7 +99,7 @@ const tags = computed(() => {
   if (!query) {
     return ENDGE_SFC_RENDERER_TAGS
   }
-  return ENDGE_SFC_RENDERER_TAGS.filter(tag => {
+  return ENDGE_SFC_RENDERER_TAGS.filter((tag) => {
     const terms = [tag, ...(options.value[tag] ?? []).flatMap(entry => [entry.label, selectionKey(entry.reference)])]
     if (tag === 'TimelineChart' && !props.facet) {
       terms.push(t('moduleCatalog.timelineChartPresets'), ...presetOptions.value.flatMap(entry => [entry.label ?? '', presetKey(entry.reference)]))
@@ -76,6 +107,14 @@ const tags = computed(() => {
     return terms.some(value => value.toLocaleLowerCase().includes(query))
   })
 })
+
+function currentReference(tag: EndgeSFCRendererTag): WorkspaceRendererReference | undefined {
+  if (props.facet) {
+    const override = overrides.value?.[tag]
+    return override?.op === 'set' ? override.value : undefined
+  }
+  return model.value?.[tag]
+}
 
 function selection(tag: EndgeSFCRendererTag): string {
   if (props.facet) {
@@ -101,7 +140,8 @@ function selectionLabel(tag: EndgeSFCRendererTag): string {
   if (value === 'adapter') {
     return t('moduleCatalog.adapterRenderer')
   }
-  return findOption(tag, value)?.label ?? value
+  const reference = currentReference(tag)
+  return findOption(tag, value)?.label ?? (reference ? legacyLabel(reference) : value)
 }
 
 function isUnavailable(tag: EndgeSFCRendererTag): boolean {
@@ -137,54 +177,6 @@ function select(tag: EndgeSFCRendererTag, value: unknown): void {
   }
   model.value = Object.keys(next).length ? next : undefined
 }
-
-onMounted(() => void catalog.refresh())
-watch(catalog.state, async (state, _previous, onCleanup) => {
-  if (state.status === 'error') {
-    error.value = state.message
-    return
-  }
-  if (state.status !== 'ready') {
-    return
-  }
-  error.value = ''
-  const request = new AbortController()
-  onCleanup(() => request.abort())
-  try {
-    const details = await Promise.all(state.entries.map(module => catalog.transport.detail(module.identity, request.signal)))
-    if (request.signal.aborted) {
-      return
-    }
-    const choices: typeof options.value = {}
-    const presets: TimelinePresetOption[] = []
-    for (const module of details) {
-      for (const version of module.versions) {
-        for (const renderer of version.manifest.contributes?.renderers ?? []) {
-          if (isEndgeSFCRendererTag(renderer.primitive)) {
-            const tagOptions = choices[renderer.primitive] ??= []
-            tagOptions.push({
-              reference: { identity: module.identity, version: version.version, rendererId: renderer.id },
-              label: `${renderer.label} · ${version.version}`,
-            })
-          }
-        }
-        for (const preset of version.manifest.contributes?.timelinePresets ?? []) {
-          presets.push({
-            reference: { identity: module.identity, version: version.version, name: preset.name },
-            label: preset.label,
-          })
-        }
-      }
-    }
-    options.value = choices
-    catalogPresets.value = presets
-  }
-  catch (cause) {
-    if (!request.signal.aborted) {
-      error.value = cause instanceof Error ? cause.message : String(cause)
-    }
-  }
-}, { immediate: true })
 </script>
 
 <template>
@@ -193,8 +185,8 @@ watch(catalog.state, async (state, _previous, onCleanup) => {
       {{ t('moduleCatalog.tagRenderers') }}
     </h3>
     <Input v-model="search" type="search" :aria-label="t('moduleCatalog.searchRenderers')" :placeholder="t('moduleCatalog.searchRenderers')" />
-    <p v-if="error" role="alert" class="text-sm text-destructive">
-      {{ error }}
+    <p v-if="!Object.keys(options).length && !sharedPresets.length" class="text-sm text-muted-foreground" role="status">
+      {{ t('moduleCatalog.noConnectedResources') }}
     </p>
     <div v-if="tags.length" class="divide-y rounded-md border">
       <div v-for="tag in tags" :key="tag" class="grid items-center gap-2 p-2 sm:grid-cols-[minmax(8rem,1fr)_2fr]">
@@ -213,7 +205,7 @@ watch(catalog.state, async (state, _previous, onCleanup) => {
               {{ t('moduleCatalog.adapterRenderer') }}
             </SelectItem>
             <SelectItem v-if="isUnavailable(tag)" :value="selection(tag)" disabled>
-              {{ selection(tag) }}
+              {{ selectionLabel(tag) }}
             </SelectItem>
             <SelectItem v-for="entry in options[tag] ?? []" :key="selectionKey(entry.reference)" :value="selectionKey(entry.reference)">
               {{ entry.label }}
@@ -248,9 +240,9 @@ watch(catalog.state, async (state, _previous, onCleanup) => {
                   @update:model-value="selectPreset(option.reference, $event === true)"
                 />
                 <span class="min-w-0">
-                  <span v-if="option.label" class="break-words">{{ option.label }} · </span>
+                  <span v-if="option.label" class="break-words">{{ `${option.label} · ` }}</span>
                   <code class="break-all">{{ option.reference.name }}</code>
-                  <span class="block break-all text-xs text-muted-foreground">{{ option.reference.identity }}@{{ option.reference.version }}</span>
+                  <span class="block break-all text-xs text-muted-foreground">{{ presetKey(option.reference).replace(/^resource:/, '') }}</span>
                 </span>
               </label>
             </li>

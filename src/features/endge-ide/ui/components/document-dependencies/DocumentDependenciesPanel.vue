@@ -20,7 +20,8 @@ import {
 import DocumentDependencyTreeNode from '@/features/endge-ide/ui/components/document-dependencies/DocumentDependencyTreeNode.vue'
 
 const props = defineProps<{
-  documentType: DomainDocumentType
+  // Не нужен, когда владелец передаёт готовое дерево (например, вкладка модуля).
+  documentType?: DomainDocumentType | null
   id?: string | number | null
   identity: string
   displayName?: string | null
@@ -63,6 +64,9 @@ onBeforeUnmount(() => {
 })
 
 function buildTree(): DocumentDependencyTreeResult {
+  if (!props.documentType) {
+    return { status: 'valid', root: null, diagnostics: [] }
+  }
   if (String(props.documentType) === 'composition') {
     const input = {
       identity: props.identity,

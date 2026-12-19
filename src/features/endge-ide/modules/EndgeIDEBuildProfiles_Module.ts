@@ -8,7 +8,7 @@ import type {
   BuildProfilePatch,
 } from '@/features/endge-ide/domain/types/build-profile.type'
 import type { BuildResult } from '@/features/endge-ide/domain/types/build-result.type'
-import { collectDeliveryModules, Endge, moduleReferenceKey } from '@endge/core'
+import { assembleSharedDelivery, collectDeliveryModules, Endge, moduleReferenceKey } from '@endge/core'
 
 import { readonly, ref, shallowRef } from 'vue'
 import { Configurator } from '@/app/Configurator'
@@ -104,6 +104,14 @@ export class EndgeIDEBuildProfiles_Module {
           }
           container.delivery.modules = [...modules.values()]
         }
+        // Ресурсы общих модулей, достижимые из вариантов, вкладываются всегда: бандл
+        // работает от своих байтов без обращения к живому модулю. Неделимый артефакт — один раз.
+        const transport = EndgeIDE.moduleCatalog.transport
+        Object.assign(container.delivery, await assembleSharedDelivery(
+          scoped.bundles,
+          Endge.domain.sharedModules,
+          (module, artifact, file) => transport.readSharedArtifactFile(Endge.workspace.current.identity, module, artifact.id, file, controller.signal),
+        ))
       }
       const gzip = await files.encode(container, 'gzip', controller.signal)
       const bytes = options.fileFormat === 'gzip' ? gzip : await files.encode(container, 'json', controller.signal)
@@ -119,6 +127,8 @@ export class EndgeIDEBuildProfiles_Module {
               delivery: {
                 facets: scoped.bundles.map(variant => variant.context.facets),
                 embeddedModules: container.delivery?.modules?.map(module => moduleReferenceKey(module.manifest)) ?? null,
+                sharedResources: container.delivery?.sharedResources?.map(resource => resource.reference) ?? [],
+                report: container.delivery?.report ?? [],
               },
             }
           : {}),

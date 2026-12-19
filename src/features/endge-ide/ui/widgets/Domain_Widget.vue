@@ -16,9 +16,8 @@ import type {
 } from '@/features/endge-ide/services/domain/domain-drag-drop'
 import type { FlatFsItem, FsFileNode, FsFolderNode, FsNode } from '@/features/endge-ide/services/domain/domain-tree'
 import type { DomainWorkingSetProjectionOptions } from '@/features/endge-ide/services/domain/domain-tree-working-set'
-
 import type { PreparedVocabMockGeneration } from '@/features/endge-ide/services/vocab-mock/vocab-mock-generator'
-import { AuthInteractionRequiredError, DomainSectionType, Endge, isExternallyManaged, listBuiltInComponentPortManifests, QueryType } from '@endge/core'
+import { AuthInteractionRequiredError, DOMAIN_DOCUMENT_DESCRIPTORS, DomainSectionType, Endge, isExternallyManaged, listBuiltInComponentPortManifests, QueryType } from '@endge/core'
 import { useDomainStore } from '@endge/ui-vue'
 import {
   ArchiveRestore,
@@ -44,13 +43,14 @@ import {
   X,
 } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
 
+import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
 import { Configurator } from '@/app/Configurator'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+
 import { Label } from '@/components/ui/label'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -66,6 +66,7 @@ import {
 import DocumentIcon from '@/features/document-presentation/ui/DocumentIcon.vue'
 import { EndgeIDE } from '@/features/endge-ide/EndgeIDE'
 import { authorizeOidcProfile } from '@/features/endge-ide/services/auth/authorize-oidc-profile'
+import { useEndgeIDEContext } from '@/features/endge-ide/services/context/use-endge-ide-context'
 import { restoreDomainWorkingSetFilter } from '@/features/endge-ide/services/domain-working-set/domain-working-set-persistence'
 import { ENDGE_DOMAIN_WORKING_SET_GRAPH } from '@/features/endge-ide/services/domain-working-set/endge-domain-working-set-graph'
 import {
@@ -99,13 +100,17 @@ import {
 } from '@/features/endge-ide/services/domain/domain-tree-working-set'
 import { buildProgramDomainTree } from '@/features/endge-ide/services/domain/program-domain-tree'
 import { createRuntimePreviewLaunchRequestFromDocument } from '@/features/endge-ide/services/runtime-preview/runtime-preview-launch-request'
+import { setModuleConnected, SHARED_MODULE_COLLECTIONS } from '@/features/endge-ide/services/shared-modules/shared-module-actions'
 import {
   commitVocabMockGeneration,
   prepareVocabMockGeneration,
 } from '@/features/endge-ide/services/vocab-mock/vocab-mock-generator'
 import { resolveDomainWorkingSet } from '@/features/endge-ide/tools/resolve-domain-working-set'
 import LucideAppearancePicker from '@/features/endge-ide/ui/components/LucideAppearancePicker.vue'
+import ModuleDisconnectDialog from '@/features/endge-ide/ui/section/modules/ModuleDisconnectDialog.vue'
 import ModuleFormDialog from '@/features/endge-ide/ui/section/modules/ModuleFormDialog.vue'
+import ModuleTransferDialog from '@/features/endge-ide/ui/section/modules/ModuleTransferDialog.vue'
+import SharedModuleTreeNode from '@/features/endge-ide/ui/section/modules/SharedModuleTreeNode.vue'
 import { useConfiguratorState } from '@/shared/tools/use-configurator-state'
 
 const props = defineProps<{ programCatalog?: CompiledProgramCatalog }>()
@@ -125,12 +130,61 @@ function facetRootId(identity: string): string {
 const tabs = EndgeIDE.tabs
 const createModuleOpen = ref(false)
 const moduleDeletionDialog = ref({ open: false, entry: null as CatalogModule | null, loading: false })
+const moduleDisconnectDialog = ref({ open: false, entry: null as CatalogModule | null })
+const moduleTransferDialog = ref({ open: false, module: undefined as string | undefined, documents: [] as Array<{ collection: string, identity: string }> })
+const ideContext = useEndgeIDEContext()
 const catalog = EndgeIDE.moduleCatalog
 const moduleCatalogState = catalog.state
 const hasActiveWorkspace = computed(() => props.programCatalog !== undefined || Configurator.hasActiveWorkspace)
 const { t } = useI18n()
 const { state: sessionState } = useConfiguratorSession()
 const canPublishModules = computed(() => sessionState.value.status === 'authenticated' && sessionState.value.session.platformAdmin)
+// Подключение модуля меняет только текущее рабочее пространство: нужна роль Workspace Admin.
+const canManageModuleLinks = computed(() => {
+  if (sessionState.value.status !== 'authenticated' || !Endge.workspace.isLoaded) {
+    return false
+  }
+  const identity = Endge.workspace.current.identity
+  return sessionState.value.session.platformAdmin
+    || sessionState.value.session.workspaces.some(item => item.identity === identity && item.role === 'admin')
+})
+
+function sharedModuleCollection(node: FsFileNode): string | null {
+  const collection = DOMAIN_DOCUMENT_DESCRIPTORS[node.docType]?.persistence?.collection
+  return collection && SHARED_MODULE_COLLECTIONS.includes(collection) ? collection : null
+}
+
+// Перетаскивание на строку модуля и контекстное действие открывают один план переноса.
+function openModuleTransfer(nodes: FsFileNode[], module?: string): void {
+  const documents = nodes.flatMap((node) => {
+    const collection = sharedModuleCollection(node)
+    const identity = node.identity ?? (node.sourceDocument?.identity)
+    return collection && identity ? [{ collection, identity }] : []
+  })
+  if (!documents.length) {
+    toast.warning(t('sharedModules.transferUnsupported'))
+    return
+  }
+  moduleTransferDialog.value = { open: true, module, documents }
+}
+
+function onModuleDrop(entry: CatalogModule, event: DragEvent): void {
+  if (!canPublishModules.value) {
+    return
+  }
+  const raw = event.dataTransfer?.getData('application/x-endge-domain-entity')
+  if (!raw) {
+    return
+  }
+  try {
+    const payload = JSON.parse(raw) as Array<{ kind?: string, id: string, identity?: string, docType?: DomainDocumentType }>
+    const nodes = payload.filter(item => item.kind !== 'folder' && item.docType).map(item => ({ type: 'file', id: item.id, identity: item.identity, docType: item.docType }) as FsFileNode)
+    openModuleTransfer(nodes, entry.identity)
+  }
+  catch {
+    toast.warning(t('sharedModules.transferUnsupported'))
+  }
+}
 
 type ArchiveEntry
   = | (EndgeArchivedDocument & { kind: 'document' })
@@ -333,6 +387,9 @@ type MenuAction
     | { type: 'create-workspace' }
     | { type: 'create-module' }
     | { type: 'delete-module', entry: CatalogModule }
+    | { type: 'connect-module', entry: CatalogModule }
+    | { type: 'disconnect-module', entry: CatalogModule }
+    | { type: 'move-to-module', nodes: FsFileNode[] }
     | { type: 'delete-workspace', workspaceIdentity: string, displayName: string, active: boolean }
     | { type: 'create-configuration' }
     | { type: 'remove-folder', node: FsFolderNode }
@@ -2260,9 +2317,15 @@ function getMenuActions(node: DomainContextMenuTarget): Array<{ label: string, i
       : items
   }
   if (node.type === 'catalog-module') {
-    return canPublishModules.value
-      ? [{ label: t('moduleCatalog.delete'), icon: Trash2, action: { type: 'delete-module', entry: node.entry }, destructive: true }]
-      : items
+    if (canManageModuleLinks.value) {
+      items.push(Endge.domain.sharedModules.isConnected(node.entry.identity)
+        ? { label: t('sharedModules.disconnect'), icon: Trash2, action: { type: 'disconnect-module', entry: node.entry } }
+        : { label: t('sharedModules.connect'), icon: Plus, action: { type: 'connect-module', entry: node.entry } })
+    }
+    if (canPublishModules.value) {
+      items.push({ label: t('moduleCatalog.delete'), icon: Trash2, action: { type: 'delete-module', entry: node.entry }, destructive: true })
+    }
+    return items
   }
   if (node.type === 'folder' && node.id === 'root-workspaces') {
     if (sessionState.value.status === 'authenticated' && sessionState.value.session.platformAdmin) {
@@ -2427,6 +2490,14 @@ function getMenuActions(node: DomainContextMenuTarget): Array<{ label: string, i
       })
     }
 
+    if (!externallyManagedDoc && canPublishModules.value && sharedModuleCollection(fileNode) && Endge.domainRepository.capabilities.mutations) {
+      items.push({
+        label: t('sharedModules.moveToModule'),
+        icon: Copy,
+        action: { type: 'move-to-module', nodes: [fileNode] },
+      })
+    }
+
     if (!externallyManagedDoc && canDeleteDoc) {
       items.push({
         label: 'Удалить',
@@ -2448,6 +2519,30 @@ async function runMenuAction(a: MenuAction, ctxPath: string | null): Promise<voi
   }
   if (a.type === 'delete-module') {
     moduleDeletionDialog.value = { open: true, entry: a.entry, loading: false }
+    return
+  }
+  if (a.type === 'connect-module') {
+    closeContextMenu()
+    await EndgeIDE.runBusy((async () => {
+      try {
+        await setModuleConnected(catalog.transport, a.entry.identity, true)
+        await ideContext.reloadCurrentContext()
+        toast.success(t('sharedModules.connectedToast', { name: a.entry.name }))
+      }
+      catch (error) {
+        toast.error(t('sharedModules.actionFailed'), { description: error instanceof Error ? error.message : String(error) })
+      }
+    })())
+    return
+  }
+  if (a.type === 'disconnect-module') {
+    closeContextMenu()
+    moduleDisconnectDialog.value = { open: true, entry: a.entry }
+    return
+  }
+  if (a.type === 'move-to-module') {
+    closeContextMenu()
+    openModuleTransfer(a.nodes)
     return
   }
   if (a.type === 'create-facet-document') {
@@ -2862,21 +2957,18 @@ function rowClasses(item: FlatFsItem): string {
                 <span class="truncate">{{ t('moduleCatalog.title') }}</span>
               </button>
               <template v-if="moduleCatalogExpanded">
-                <button
+                <SharedModuleTreeNode
                   v-for="entry in visibleCatalogModules"
                   :key="entry.identity"
-                  type="button"
-                  class="w-full text-left"
-                  :class="[DOMAIN_ROW_LAYOUT, DOMAIN_ROW_COLORS, tabs.activeTabId.value === tabs.catalogModuleTabId(entry.identity) ? 'bg-primary/30 ring-1 ring-secondary/70' : '']"
-                  :style="rowPaddingStyle(1)"
-                  :data-tooltip="entry.identity" :aria-label="entry.identity"
-                  @click.stop="openCatalogModule(entry)"
+                  :entry="entry"
+                  :depth="1"
+                  :active="tabs.activeTabId.value === tabs.catalogModuleTabId(entry.identity)"
+                  :row-class="[DOMAIN_ROW_LAYOUT, DOMAIN_ROW_COLORS]"
+                  :row-style="rowPaddingStyle"
+                  @open="openCatalogModule(entry)"
                   @contextmenu="openContextMenu($event, { type: 'catalog-module', entry }, MODULE_CATALOG_FOLDER_PATH)"
-                >
-                  <span class="size-4 shrink-0" aria-hidden="true" />
-                  <DocumentIcon :presentation="MODULE_CATALOG_PRESENTATION" size="tree" />
-                  <span class="truncate">{{ entry.name }}</span>
-                </button>
+                  @drop="onModuleDrop(entry, $event)"
+                />
                 <div v-if="moduleCatalogState.status === 'error'" class="pl-8 text-xs text-destructive" role="alert">
                   <p>{{ moduleCatalogState.message }}</p>
                   <button type="button" class="underline" @click.stop="catalog.refresh()">
@@ -3015,6 +3107,18 @@ function rowClasses(item: FlatFsItem): string {
     </Teleport>
 
     <ModuleFormDialog v-if="showModuleCatalog && canPublishModules && createModuleOpen" mode="create" @saved="openCreatedModule" @close="createModuleOpen = false" />
+    <ModuleDisconnectDialog
+      v-if="moduleDisconnectDialog.entry"
+      v-model:open="moduleDisconnectDialog.open"
+      :identity="moduleDisconnectDialog.entry.identity"
+      :name="moduleDisconnectDialog.entry.name"
+    />
+    <ModuleTransferDialog
+      v-if="moduleTransferDialog.documents.length"
+      v-model:open="moduleTransferDialog.open"
+      :documents="moduleTransferDialog.documents"
+      :module="moduleTransferDialog.module"
+    />
     <Dialog :open="moduleDeletionDialog.open" @update:open="open => { if (!moduleDeletionDialog.loading) moduleDeletionDialog.open = open }">
       <DialogContent class="sm:max-w-md">
         <DialogHeader>

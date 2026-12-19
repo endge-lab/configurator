@@ -46,9 +46,13 @@ export function resolveSourceReferenceDocumentTarget(
     'update': { documentType: 'update', resolve: () => Endge.domain.getUpdate(reference.identity) },
     'vocabs': { documentType: 'vocabs', resolve: () => Endge.domain.getVocab(reference.identity) },
   } satisfies Record<
-    Exclude<SourceDocumentReference['target'], 'query' | 'component' | 'filter' | 'type'>,
+    Exclude<SourceDocumentReference['target'], 'query' | 'component' | 'filter' | 'type' | 'module-resource'>,
     { documentType: DomainDocumentType, resolve: () => { identity?: unknown } | null }
   >
+  // Ресурс общего модуля не является документом домена: его открывает вкладка модуля.
+  if (reference.target === 'module-resource') {
+    return null
+  }
   const target = fixedTargets[reference.target]
   const entity = target.resolve()
   if (!entity) {
