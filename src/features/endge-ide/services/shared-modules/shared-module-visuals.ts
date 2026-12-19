@@ -1,4 +1,4 @@
-import type { SharedModuleDraft } from '@/features/endge-ide/adapters/backend/ServiceBackendModulesHttp_Adapter'
+import type { SharedModuleState } from '@/features/endge-ide/adapters/backend/ServiceBackendModulesHttp_Adapter'
 import { shallowRef } from 'vue'
 
 // Иконки элементов модуля, общие для вкладки «Структура» и дерева домена.
@@ -15,24 +15,24 @@ export function moduleResourceVisual(kind: string | undefined): { icon: string, 
   return MODULE_RESOURCE_VISUALS[kind as 'renderer'] ?? MODULE_RESOURCE_VISUALS.renderer
 }
 
-// Черновики модулей, загруженные вкладкой модуля или деревом домена. Изменение
-// структуры во вкладке сразу видно в дереве домена без публикации.
-const drafts = shallowRef(new Map<string, SharedModuleDraft>())
+// Текущее состояние модулей, загруженное вкладкой модуля или деревом домена. Изменение
+// структуры во вкладке сразу видно в дереве домена.
+const states = shallowRef(new Map<string, SharedModuleState>())
 
-export function sharedModuleDraft(identity: string): SharedModuleDraft | undefined {
-  return drafts.value.get(identity)
+export function sharedModuleState(identity: string): SharedModuleState | undefined {
+  return states.value.get(identity)
 }
 
-export function storeSharedModuleDraft(identity: string, draft: SharedModuleDraft): void {
-  const next = new Map(drafts.value)
-  next.set(identity, draft)
-  drafts.value = next
+export function storeSharedModuleState(identity: string, state: SharedModuleState): void {
+  const next = new Map(states.value)
+  next.set(identity, state)
+  states.value = next
 }
 
-export async function loadSharedModuleDraft(transport: { draft: (identity: string, signal?: AbortSignal) => Promise<SharedModuleDraft> }, identity: string, signal?: AbortSignal): Promise<SharedModuleDraft> {
-  const draft = await transport.draft(identity, signal)
+export async function loadSharedModuleState(transport: { state: (identity: string, signal?: AbortSignal) => Promise<SharedModuleState> }, identity: string, signal?: AbortSignal): Promise<SharedModuleState> {
+  const state = await transport.state(identity, signal)
   if (!signal?.aborted) {
-    storeSharedModuleDraft(identity, draft)
+    storeSharedModuleState(identity, state)
   }
-  return draft
+  return state
 }

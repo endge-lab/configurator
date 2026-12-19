@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CatalogModule, SharedModuleDraft } from '@/features/endge-ide/adapters/backend/ServiceBackendModulesHttp_Adapter'
+import type { CatalogModule, SharedModuleState } from '@/features/endge-ide/adapters/backend/ServiceBackendModulesHttp_Adapter'
 import type { TransferPlan } from '@/features/endge-ide/services/shared-modules/shared-module-actions'
 import { Loader2 } from 'lucide-vue-next'
 import { computed, ref, shallowRef, watch } from 'vue'
@@ -23,7 +23,7 @@ const modules = ref<CatalogModule[]>([])
 const selectedModule = ref('')
 const targetFolder = ref('')
 const exported = ref(true)
-const draft = shallowRef<SharedModuleDraft>()
+const state = shallowRef<SharedModuleState>()
 const plan = shallowRef<TransferPlan>()
 const serverError = ref('')
 const checking = ref(false)
@@ -44,12 +44,12 @@ watch(open, async (value) => {
 
 watch([selectedModule, open], async ([module]) => {
   plan.value = undefined
-  draft.value = undefined
+  state.value = undefined
   if (!module || !open.value) {
     return
   }
   try {
-    draft.value = await transport.draft(module)
+    state.value = await transport.state(module)
     plan.value = buildTransferPlan(module, props.documents)
     await check()
   }
@@ -58,16 +58,16 @@ watch([selectedModule, open], async ([module]) => {
   }
 })
 
-const blocked = computed(() => !plan.value || !draft.value || plan.value.conflicts.length > 0 || plan.value.requiredDependencies.length > 0 || !!serverError.value)
+const blocked = computed(() => !plan.value || !state.value || plan.value.conflicts.length > 0 || plan.value.requiredDependencies.length > 0 || !!serverError.value)
 
 async function check(): Promise<void> {
-  if (!plan.value || !draft.value) {
+  if (!plan.value || !state.value) {
     return
   }
   checking.value = true
   serverError.value = ''
   try {
-    await transport.transfer(currentWorkspaceIdentity(), selectedModule.value, transferRequest(plan.value, draft.value.draftSequence, { targetFolder: targetFolder.value || undefined, exported: exported.value, requestId: requestId.value }), true)
+    await transport.transfer(currentWorkspaceIdentity(), selectedModule.value, transferRequest(plan.value, state.value.changeSequence, { targetFolder: targetFolder.value || undefined, exported: exported.value, requestId: requestId.value }), true)
   }
   catch (cause) {
     serverError.value = cause instanceof Error ? cause.message : String(cause)
@@ -78,12 +78,12 @@ async function check(): Promise<void> {
 }
 
 async function apply(): Promise<void> {
-  if (blocked.value || !plan.value || !draft.value) {
+  if (blocked.value || !plan.value || !state.value) {
     return
   }
   applying.value = true
   try {
-    const result = await transport.transfer(currentWorkspaceIdentity(), selectedModule.value, transferRequest(plan.value, draft.value.draftSequence, { targetFolder: targetFolder.value || undefined, exported: exported.value, requestId: requestId.value }), false)
+    const result = await transport.transfer(currentWorkspaceIdentity(), selectedModule.value, transferRequest(plan.value, state.value.changeSequence, { targetFolder: targetFolder.value || undefined, exported: exported.value, requestId: requestId.value }), false)
     await context.reloadCurrentContext()
     toast.success(t('sharedModules.transferDone', { count: result.moved.length, module: selectedModule.value }))
     open.value = false
@@ -114,7 +114,7 @@ async function apply(): Promise<void> {
         <label class="grid gap-1 text-sm">{{ t('sharedModules.targetFolder') }}
           <select v-model="targetFolder" class="h-9 rounded-md border bg-background px-2" @change="check">
             <option value="">{{ t('sharedModules.moduleRoot') }}</option>
-            <option v-for="folder in draft?.folders ?? []" :key="folder.identity" :value="folder.identity">{{ folder.displayName }}</option>
+            <option v-for="folder in state?.folders ?? []" :key="folder.identity" :value="folder.identity">{{ folder.displayName }}</option>
           </select>
         </label>
         <label class="flex items-center gap-2 text-sm"><input v-model="exported" type="checkbox" @change="check"> {{ t('sharedModules.exportMoved') }}</label>
