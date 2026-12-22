@@ -3211,9 +3211,9 @@
       "converters": "Converter",
       "filters": "Filter",
       "styles": "Style",
-      "i18n-bundles": "Translation bundle",
+      "i18nBundles": "Translation bundle",
       "mocks": "Test data",
-      "data-views": "Data view"
+      "dataViews": "Data view"
     },
     "artifacts": "Artifacts",
     "commit": "Commit",

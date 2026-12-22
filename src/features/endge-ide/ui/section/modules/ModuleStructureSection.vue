@@ -113,9 +113,9 @@ const KIND_LABELS = computed<Record<string, string>>(() => ({
   'converters': t('sharedModules.kinds.converters'),
   'filters': t('sharedModules.kinds.filters'),
   'styles': t('sharedModules.kinds.styles'),
-  'i18n-bundles': t('sharedModules.kinds.i18n-bundles'),
+  'i18n-bundles': t('sharedModules.kinds.i18nBundles'),
   'mocks': t('sharedModules.kinds.mocks'),
-  'data-views': t('sharedModules.kinds.data-views'),
+  'data-views': t('sharedModules.kinds.dataViews'),
 }))
 const documentKinds = computed(() => SHARED_MODULE_COLLECTIONS.map((collection) => {
   const visual = moduleDocumentPresentation(collection, '')
