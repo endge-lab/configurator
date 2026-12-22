@@ -93,6 +93,7 @@ describe('инициализация Endge IDE через backend', () => {
     }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
     vi.stubGlobal('fetch', fetchMock)
     vi.stubGlobal('window', {
+      location: { href: 'https://configurator.test/editor' },
       sessionStorage: { removeItem: vi.fn() },
     })
     const backendConfig = {
@@ -199,7 +200,10 @@ describe('инициализация Endge IDE через backend', () => {
         total: 0,
         canManage: false,
       }), { status: 200, headers: { 'Content-Type': 'application/json' } })))
-    vi.stubGlobal('window', { sessionStorage: { removeItem: vi.fn() } })
+    vi.stubGlobal('window', {
+      location: { href: 'https://configurator.test/editor' },
+      sessionStorage: { removeItem: vi.fn() },
+    })
     mocks.config.mockReturnValue({
       serviceBackendURL: 'https://backend.test',
       primaryBackendURL: 'https://backend.test',
@@ -229,7 +233,10 @@ describe('инициализация Endge IDE через backend', () => {
         total: 0,
         canManage: false,
       }), { status: 200, headers: { 'Content-Type': 'application/json' } })))
-    vi.stubGlobal('window', { sessionStorage: { removeItem: vi.fn() } })
+    vi.stubGlobal('window', {
+      location: { href: 'https://configurator.test/editor' },
+      sessionStorage: { removeItem: vi.fn() },
+    })
 
     await expect(Configurator.init()).resolves.toBe('ready')
 
