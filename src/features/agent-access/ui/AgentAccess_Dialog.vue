@@ -436,6 +436,9 @@ async function revoke(token: AgentAccessToken): Promise<void> {
               <p class="text-xs text-muted-foreground">
                 {{ !canWrite ? t('agentAccess.form.writeUnavailable') : scope === 'write' ? t('agentAccess.form.writeHint') : t('agentAccess.form.readHint') }}
               </p>
+              <p v-if="allWorkspaces && isPlatformAdmin" class="text-xs text-amber-700 dark:text-amber-300" role="status">
+                {{ scope === 'write' ? t('agentAccess.form.moduleWriteHint') : t('agentAccess.form.moduleReadHint') }}
+              </p>
               <div class="grid gap-2 pt-1 sm:grid-cols-2">
                 <label
                   class="flex items-start gap-2 text-sm"
