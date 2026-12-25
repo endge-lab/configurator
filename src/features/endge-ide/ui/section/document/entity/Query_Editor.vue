@@ -13,8 +13,8 @@ import {
   TriangleAlert,
 } from 'lucide-vue-next'
 import { computed, nextTick, ref } from 'vue'
-
 import { Button } from '@/components/ui/button'
+
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
@@ -27,6 +27,7 @@ import {
 import { EndgeIDE } from '@/features/endge-ide/EndgeIDE'
 import { createEditorDiagnosticsEntityRef } from '@/features/endge-ide/services/diagnostics/editor-diagnostics-entity-ref'
 import { collectGraphQLSchemaProblems } from '@/features/endge-ide/services/graphql-schema/graphql-schema-problems'
+import { readRequestSettings } from '@/features/endge-ide/services/query-run/query-request-settings'
 import { canRunQueryWithoutInput } from '@/features/endge-ide/services/query-run/query-run-form'
 import { useDiagnosticSourceLocation } from '@/features/endge-ide/tools/source-editor/use-diagnostic-source-location'
 import EntityProblemsPanel from '@/features/endge-ide/ui/components/diagnostics/EntityProblemsPanel.vue'
@@ -82,6 +83,28 @@ const queryDocumentType = computed(() =>
     : QueryType.REST,
 )
 // «Запустить» одним кликом: Source разобран и ни один prop не требует ввода.
+const bodyFormats = { json: 'JSON', formUrlencoded: 'Form URL-encoded', multipart: 'Multipart / FormData' }
+const request = computed(() => {
+  const doc = parsedSource.value.document
+  return doc?.kind === 'rest' ? doc.request : null
+})
+const editRequest = computed(() => request.value && readRequestSettings(editor.value?.source ?? ''))
+function changeFormat(event: Event): void {
+  const value = (event.target as HTMLSelectElement).value
+  if (editRequest.value) {
+    editor.value?.applySourceText(editRequest.value('bodyType', `'${value}'`))
+  }
+}
+const invalidStatuses = ref(false)
+function changeStatuses(event: Event): void {
+  const raw = (event.target as HTMLInputElement).value.trim()
+  invalidStatuses.value = !!raw && !/^[2-5]\d{2}(?:\s*,\s*[2-5]\d{2})*$/.test(raw)
+  if (editRequest.value && !invalidStatuses.value) {
+    const codes = [...new Set(raw.split(',').map(Number))]
+    editor.value?.applySourceText(editRequest.value('acceptStatuses', raw ? `[${codes.join(', ')}]` : null))
+  }
+}
+
 const quickRunAvailable = computed(() => canRunQueryWithoutInput(parsedSource.value.document?.props))
 
 async function save(): Promise<void> {
@@ -293,6 +316,34 @@ async function quickRun(): Promise<void> {
                 v-model="editor.identity"
                 spellcheck="false"
               />
+            </div>
+          </div>
+          <div v-if="request && editRequest" class="grid max-w-xl gap-4 sm:grid-cols-2">
+            <div class="space-y-2">
+              <Label for="query-format">{{ $t('endgeIde.queryRun.bodyType') }}</Label>
+              <select
+                id="query-format"
+                class="border-input bg-background h-9 w-full rounded-md border px-3 text-sm"
+                :value="request.bodyType ?? (request.formUrlencoded ? 'formUrlencoded' : 'json')"
+                @change="changeFormat"
+              >
+                <option v-for="(label, value) in bodyFormats" :key="value" :value="value">
+                  {{ label }}
+                </option>
+              </select>
+            </div>
+            <div class="space-y-2">
+              <Label for="query-statuses">{{ $t('endgeIde.queryRun.acceptStatuses') }}</Label>
+              <Input
+                id="query-statuses"
+                :model-value="request.acceptStatuses?.join(', ') ?? ''"
+                :aria-invalid="invalidStatuses"
+                placeholder="200–299"
+                @change="changeStatuses"
+              />
+              <p class="text-xs" :class="invalidStatuses ? 'text-destructive' : 'text-muted-foreground'">
+                {{ $t('endgeIde.queryRun.statusHelp') }}
+              </p>
             </div>
           </div>
           <div class="max-w-xs space-y-2">

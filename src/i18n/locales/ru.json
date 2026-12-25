@@ -1357,6 +1357,9 @@
       "trigger": "Схема GraphQL"
     },
     "queryRun": {
+      "bodyType": "Формат тела",
+      "acceptStatuses": "Допустимые HTTP-статусы",
+      "statusHelp": "Например, 201, 422. Пустое поле принимает все 2xx.",
       "quickRun": "Запустить",
       "quickRunHint": "Выполнить Query с default props без ввода",
       "close": "Скрыть панель запуска",

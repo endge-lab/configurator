@@ -38,6 +38,24 @@ function form(source: string) {
 }
 
 describe('форма запуска Query', () => {
+  it('показывает File и не подменяет его текстом или JSON из формы', () => {
+    const source = `defineQuery({
+      kind: 'rest',
+      props: defineProps({ file: field(File) }),
+      request: {
+        endpoint: '/import',
+        method: 'POST',
+        bodyType: 'multipart',
+        body: body(({ prop }) => ({ file: prop('file') })),
+      },
+      outputs: { status: output().from(responseStatus()) },
+    })`
+    const { fields } = form(source)
+    expect(fields[0]).toMatchObject({ control: 'file', typeLabel: 'File' })
+    expect(parseQueryRunValues(fields, { file: '/file.txt' }).props).toEqual({})
+    expect(canRunQueryWithoutInput(form(source).payload?.props)).toBe(false)
+  })
+
   it('разрешает запуск одним кликом, только если ни один prop не требует ввода', () => {
     const parse = (source: string) => Endge.source.parse<{ props?: never[] }>('query', source).document?.props
     expect(canRunQueryWithoutInput(parse(REST_SOURCE))).toBe(false)

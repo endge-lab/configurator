@@ -1,8 +1,8 @@
 {
   "name": "@endge/configurator",
   "type": "module",
-  "version": "2.36.1",
-  "version_updated": "19.12.2026",
+  "version": "2.37.0",
+  "version_updated": "25.12.2026",
   "private": true,
   "packageManager": "pnpm@10.18.2",
   "engines": {
@@ -25,7 +25,7 @@
   "dependencies": {
     "@babel/parser": "^7.29.11",
     "@endge/computation-sandbox": "1.0.4-dev.12",
-    "@endge/core": "2.10.0-dev.89",
+    "@endge/core": "2.11.0-dev.90",
     "@endge/integration-api": "0.2.1",
     "@endge/ui-vue": "3.8.0-dev.109",
     "@endge/utils": "1.0.0-dev.9",
