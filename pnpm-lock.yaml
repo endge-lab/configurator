@@ -13,19 +13,19 @@ importers:
         version: 7.29.15
       '@endge/computation-sandbox':
         specifier: 1.0.4-dev.12
-        version: 1.0.4-dev.12(@endge/core@2.11.0-dev.90(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))
+        version: 1.0.4-dev.12(@endge/core@2.13.0-dev.92(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))
       '@endge/core':
-        specifier: 2.11.0-dev.90
-        version: 2.11.0-dev.90(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
+        specifier: 2.13.0-dev.92
+        version: 2.13.0-dev.92(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
       '@endge/integration-api':
         specifier: 0.2.1
         version: 0.2.1(vue@3.5.43(typescript@6.0.3))
       '@endge/ui-vue':
         specifier: 3.8.0-dev.109
-        version: 3.8.0-dev.109(@endge/core@2.11.0-dev.90(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))(@endge/utils@1.0.0-dev.9)(@raphy-js/raph@1.0.1-dev.55)(vue@3.5.43(typescript@6.0.3))
+        version: 3.8.0-dev.109(@endge/core@2.13.0-dev.92(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))(@endge/utils@1.0.1-dev.10)(@raphy-js/raph@1.0.1-dev.55)(vue@3.5.43(typescript@6.0.3))
       '@endge/utils':
-        specifier: 1.0.0-dev.9
-        version: 1.0.0-dev.9
+        specifier: 1.0.1-dev.10
+        version: 1.0.1-dev.10
       '@formatjs/intl-durationformat':
         specifier: ^0.7.6
         version: 0.7.6
@@ -495,8 +495,8 @@ packages:
     peerDependencies:
       '@endge/core': '>=1.0.0-dev.4 <2 || >=1.1.0-dev.13 <2 || >=2.0.0-dev.76 <3 || ^2.9.0-dev.88 || ^2.10.0-dev.89'
 
-  '@endge/core@2.11.0-dev.90':
-    resolution: {integrity: sha512-7H6IPZQfdS3HoBnw1Ok+Vlu9Cti0fe7Dg2d6kU97m5U0E3ovrIWflGX/jwpy/F9julA03P2XBx9j7ceWk7G9fQ==}
+  '@endge/core@2.13.0-dev.92':
+    resolution: {integrity: sha512-JXj2yHvwzytZ+jnbjCpy/maYTNqP7r8S+3PSDMXbs0/7s9iCSM0j/EdmyWTPfYyyjpCa/POt8NJJ0FimlBZAmg==}
     peerDependencies:
       '@raphy-js/raph': '>=1.0.0-dev.18 <2 || >=1.0.1-dev.25 <2'
       class-transformer: ^0.5.1
@@ -522,6 +522,9 @@ packages:
 
   '@endge/utils@1.0.0-dev.9':
     resolution: {integrity: sha512-UAt7gqYtOV6GFMfMtUvkUHoo2BBSFIqp9n9DadPCcEZsGjlc17ouEZZdDvgjdGc24VbH0wQcIZFBetPmN+nLXw==}
+
+  '@endge/utils@1.0.1-dev.10':
+    resolution: {integrity: sha512-Jl5TcF+ypCa/ayZm+Xv+ensQymqquKJCvDidHR+e3virI6YU4kSTuDvcgigImt+LdvC239g1FMLG/gTXQ1XOCw==}
 
   '@es-joy/jsdoccomment@0.91.0':
     resolution: {integrity: sha512-vgqlMGNNhZxwDYbUNIHj3Hskb4R28iqdXx90ufHyt/NeuTQkeqjTDslAs9I0/GCAfbxP5BpH5WsL1R1fht5Lxg==}
@@ -4827,19 +4830,19 @@ snapshots:
     optionalDependencies:
       eslint: 10.9.1(jiti@2.7.0)
 
-  '@endge/computation-sandbox@1.0.4-dev.12(@endge/core@2.11.0-dev.90(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))':
+  '@endge/computation-sandbox@1.0.4-dev.12(@endge/core@2.13.0-dev.92(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))':
     dependencies:
-      '@endge/core': 2.11.0-dev.90(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
+      '@endge/core': 2.13.0-dev.92(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
       '@jitl/quickjs-ng-wasmfile-release-sync': 0.32.0
       quickjs-emscripten-core: 0.32.0
       typescript: 6.0.3
 
-  '@endge/core@2.11.0-dev.90(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)':
+  '@endge/core@2.13.0-dev.92(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)':
     dependencies:
       '@babel/generator': 7.29.7
       '@babel/parser': 7.29.15
       '@babel/types': 7.29.15
-      '@endge/utils': 1.0.0-dev.9
+      '@endge/utils': 1.0.1-dev.10
       '@raphy-js/raph': 1.0.1-dev.55
       '@typedworks/federation': 1.0.0-dev.1
       '@vue/compiler-dom': 3.5.43
@@ -4869,10 +4872,10 @@ snapshots:
     optionalDependencies:
       vue: 3.5.43(typescript@6.0.3)
 
-  '@endge/ui-vue@3.8.0-dev.109(@endge/core@2.11.0-dev.90(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))(@endge/utils@1.0.0-dev.9)(@raphy-js/raph@1.0.1-dev.55)(vue@3.5.43(typescript@6.0.3))':
+  '@endge/ui-vue@3.8.0-dev.109(@endge/core@2.13.0-dev.92(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2))(@endge/utils@1.0.1-dev.10)(@raphy-js/raph@1.0.1-dev.55)(vue@3.5.43(typescript@6.0.3))':
     dependencies:
-      '@endge/core': 2.11.0-dev.90(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
-      '@endge/utils': 1.0.0-dev.9
+      '@endge/core': 2.13.0-dev.92(@raphy-js/raph@1.0.1-dev.55)(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)
+      '@endge/utils': 1.0.1-dev.10
       '@lucide/vue': 1.46.0(vue@3.5.43(typescript@6.0.3))
       '@nova-lab/core': 1.3.0-dev.392
       '@nova-lab/timeline': 2.3.0-dev.66
@@ -4890,6 +4893,19 @@ snapshots:
       - '@typedworks/token'
 
   '@endge/utils@1.0.0-dev.9':
+    dependencies:
+      '@date-fns/tz': 1.5.0
+      '@microsoft/fetch-event-source': 2.0.1
+      '@typedworks/federation': 1.0.0-dev.1
+      class-transformer: 0.5.1
+      class-validator: 0.14.4
+      date-fns: 4.4.0
+      lodash: 4.18.1
+      reflect-metadata: 0.2.2
+      ts-luxon: 6.2.0
+      uuid: 11.1.1
+
+  '@endge/utils@1.0.1-dev.10':
     dependencies:
       '@date-fns/tz': 1.5.0
       '@microsoft/fetch-event-source': 2.0.1
