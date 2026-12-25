@@ -2855,6 +2855,8 @@
       "defaultNameAll": "Агент · все workspace",
       "workspacePlaceholder": "Выберите область доступа",
       "allWorkspaces": "Все доступные workspace",
+      "moduleReadHint": "Агент сможет читать все общие модули, включая внутренние документы и код.",
+      "moduleWriteHint": "Агент сможет менять все общие модули и загружать исполняемый код. Изменения сразу видны подключённым workspace.",
       "allWorkspacesHint": "Текущие и будущие workspace в пределах ваших прав. Для каждой операции действуют ваши роли.",
       "workspace": "Workspace",
       "rights": "Права",

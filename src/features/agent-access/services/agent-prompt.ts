@@ -90,6 +90,15 @@ export function buildAgentPrompt(input: AgentPromptInput): string {
     '## Правила',
     `1. Документы читай через \`GET ${apiURL}/<коллекция>/<identity>\` (например, \`${apiURL}/queries/<identity>\`), номер ревизии бери из поля \`revision\` или заголовка \`ETag\`.`,
   )
+  if (input.allWorkspaces) {
+    lines.push(
+      'Для общих модулей проверь `moduleAccess` в `endge_status` и список инструментов MCP. У Platform Admin токен на все workspace действует и на общие модули Backend. Флаг manageWorkspaces для этого не нужен.',
+      'До работы с модулем прочитай `agents/modules.md`. Проверь `endge_module_usage`, затем запрашивай `endge_get_module_state`, если инструмент доступен. Для самого модуля workspace не указывай.',
+    )
+    if (canWrite) {
+      lines.push('Изменения общих модулей сразу видны подписчикам. Используй `endge_update_module_document` с текущей revision. Загрузку кода, перенос, удаление, коммит и откат выполняй только по явной просьбе пользователя и в пределах прав токена.')
+    }
+  }
   if (input.manageWorkspaces) {
     lines.push(
       'Для управления рабочими пространствами используй инструменты MCP. Редактируй и архивируй workspace с текущей revision из `endge_list_workspaces`, восстанавливай с revision из `endge_list_workspace_archive`. Для создания нужна роль Platform Admin владельца, для остальных изменений — роль Admin соответствующего workspace.',

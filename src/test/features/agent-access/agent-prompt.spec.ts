@@ -80,3 +80,12 @@ describe('шаблон промпта агента', () => {
     expect(preview).toContain('- Токен: endge_pat_FAKEfake••••••••••••')
   })
 })
+
+it('объясняет доступ к общим модулям отдельно от управления workspace', () => {
+  const input = { ...BASE_INPUT, allWorkspaces: true, manageWorkspaces: false }
+  const read = buildAgentPrompt({ ...input, scope: 'read' })
+  expect(read).toContain('endge_get_module_state')
+  expect(read).not.toContain('endge_update_module_document')
+  expect(buildAgentPrompt(input)).toContain('endge_update_module_document')
+  expect(buildAgentPrompt(BASE_INPUT)).not.toContain('endge_get_module_state')
+})

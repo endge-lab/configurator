@@ -2855,6 +2855,8 @@
       "defaultNameAll": "Agent · all workspaces",
       "workspacePlaceholder": "Choose workspace access",
       "allWorkspaces": "All accessible workspaces",
+      "moduleReadHint": "The agent can read all shared modules, including internal documents and code.",
+      "moduleWriteHint": "The agent can modify all shared modules and upload executable code. Changes are immediately visible to connected workspaces.",
       "allWorkspacesHint": "Includes current and future workspaces you can access. Your current roles apply to each operation.",
       "workspace": "Workspace",
       "rights": "Rights",
