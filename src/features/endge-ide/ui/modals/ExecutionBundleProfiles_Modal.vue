@@ -490,7 +490,7 @@ const copy = {
   startupScope: 'Стартовая композиция и её зависимости',
   fullModelHelp: 'Этот режим включает документы других контекстов. Для поставки одному заказчику выберите стартовую композицию и её зависимости.',
   effectiveContext: 'Только выбранный контекст',
-  scopedAstHelp: 'AST исключён: он может содержать невыбранные варианты. Полная модель предназначена для инспекции и может содержать данные других контекстов.',
+  scopedAstHelp: 'AST исключён из сборки, поскольку может содержать исходники невыбранных вариантов.',
   contexts: 'Контексты',
   allContexts: 'Текущий effective context',
   diagnostics: 'Диагностика',
@@ -945,11 +945,11 @@ const { t } = useI18n()
                       </SelectContent>
                     </Select>
                   </div>
-                  <div class="space-y-2">
+                  <div v-if="selectedSettings.buildScope === 'complete-model'" class="space-y-2">
                     <label class="flex items-center gap-2 text-sm"><Checkbox
                       :model-value="selectedSettings.includeAst"
                       :disabled="
-                        selectedSettings.buildScope === 'startup-composition' || isBuilding
+                        isBuilding
                           || (!!selectedProfile && !selectedProfile.canManage)
                       "
                       @update:model-value="
@@ -958,14 +958,12 @@ const { t } = useI18n()
                       "
                     /> {{ t('bundleInspection.includeAst') }} </label>
                     <p class="text-xs text-muted-foreground">
-                      <template v-if="selectedSettings.buildScope === 'startup-composition'">
-                        {{ copy.scopedAstHelp }}
-                      </template>
-                      <template v-else>
-                        {{ t('bundleInspection.astHelp') }}
-                      </template>
+                      {{ t('bundleInspection.astHelp') }}
                     </p>
                   </div>
+                  <p v-else class="self-end text-xs text-muted-foreground">
+                    {{ copy.scopedAstHelp }}
+                  </p>
                   <p
                     v-if="hasUnsavedChanges"
                     class="col-span-2 text-xs text-amber-600"
