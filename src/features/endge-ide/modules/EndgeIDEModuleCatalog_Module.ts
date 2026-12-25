@@ -53,9 +53,9 @@ export class EndgeIDEModuleCatalog_Module {
     return entry
   }
 
-  public async edit(input: CatalogModule) {
+  public async edit(input: CatalogModule, newIdentity?: string) {
     const generation = this._generation
-    const entry = await this._transport.patch(input)
+    const entry = await this._transport.patch(input, newIdentity)
     if (generation === this._generation) {
       void this.refresh()
     }

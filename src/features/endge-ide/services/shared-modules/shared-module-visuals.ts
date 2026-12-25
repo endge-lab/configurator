@@ -23,6 +23,12 @@ export function sharedModuleState(identity: string): SharedModuleState | undefin
   return states.value.get(identity)
 }
 
+export function forgetSharedModuleState(identity: string): void {
+  if (states.value.delete(identity)) {
+    states.value = new Map(states.value)
+  }
+}
+
 export function storeSharedModuleState(identity: string, state: SharedModuleState): void {
   const next = new Map(states.value)
   next.set(identity, state)

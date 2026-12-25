@@ -236,11 +236,11 @@ export class ServiceBackendModulesHttpAdapter {
     return this._json('', { method: 'POST', body })
   }
 
-  public patch(value: Pick<CatalogModule, 'identity' | 'revision' | 'name' | 'description'>): Promise<CatalogModule> {
+  public patch(value: Pick<CatalogModule, 'identity' | 'revision' | 'name' | 'description'>, newIdentity?: string): Promise<CatalogModule> {
     return this._json(this._identity(value.identity), {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', 'If-Match': `"${value.revision}"` },
-      body: JSON.stringify({ name: value.name, description: value.description }),
+      body: JSON.stringify({ name: value.name, description: value.description, newIdentity }),
     })
   }
 

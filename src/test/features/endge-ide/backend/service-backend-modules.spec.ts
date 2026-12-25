@@ -8,6 +8,17 @@ const catalog = `${base}/api/v1/modules`
 afterEach(() => vi.unstubAllGlobals())
 
 describe('global module catalog transport', () => {
+  it('changes identity against the previous address with the current revision', async () => {
+    const request = vi.fn().mockResolvedValue(Response.json({ identity: 'new-id' }))
+    vi.stubGlobal('fetch', request)
+    const adapter = new ServiceBackendModulesHttpAdapter(base)
+    await adapter.patch({ identity: 'old-id', name: 'Directory', description: '', revision: 3 }, 'new-id')
+    expect(request.mock.calls[0]?.[0]).toBe(`${catalog}/old-id`)
+    const patch = request.mock.calls[0]?.[1] as RequestInit
+    expect(patch.headers).toMatchObject({ 'If-Match': '"3"' })
+    expect(JSON.parse(String(patch.body))).toEqual({ newIdentity: 'new-id', name: 'Directory', description: '' })
+  })
+
   it('uses the user session for an unscoped multipart upload and a revision-aware patch', async () => {
     const request = vi.fn().mockImplementation(() => Promise.resolve(Response.json({ id: 'm1' })))
     vi.stubGlobal('fetch', request)

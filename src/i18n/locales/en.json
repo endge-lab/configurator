@@ -3086,6 +3086,20 @@
     }
   },
   "sharedModules": {
+    "identityFormat": "Use up to 128 lowercase Latin letters and digits, with single hyphens between words.",
+    "closeDocuments": "Close the document tabs for this module before changing its identity.",
+    "renameHint": "After saving, “{identity}” will no longer work. Check external references.",
+    "resetIdentity": "Revert identity",
+    "renameUnsupported": "The server did not confirm the identity change. Reopen this module.",
+    "renameBlocked": {
+      "occupied": "This identity is already taken. Check the module archive as well.",
+      "connected": "This module is connected to a workspace. Only its name and description can be changed.",
+      "archive": "A ZIP version or artifact requires the current identity.",
+      "history": "The identity is used in workspace connection or transfer history.",
+      "references": "Saved data or history contains references to the current or requested identity."
+    },
+    "moduleName": "Display name",
+    "moduleIdentityHint": "Used to connect this module and reference it in code.",
     "actionFailed": "Action failed",
     "after": "After",
     "archivedShort": "archived",
