@@ -999,6 +999,10 @@ export class EndgeIDETabs_Module {
     }, { activate })
   }
 
+  public hasOpenModuleDocuments(identity: string): boolean {
+    return this.openTabs.value.some(tab => tab.viewId === VIEW_ID_SHARED_MODULE_DOCUMENT && tab.payload?.module === identity)
+  }
+
   public sharedModuleDocumentTabId(module: string, collection: string, identity: string): string {
     return `module-document:${encodeURIComponent(module)}:${collection}:${encodeURIComponent(identity)}`
   }
