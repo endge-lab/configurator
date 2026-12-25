@@ -3,7 +3,7 @@ import type { QueryProgramPayload, QueryProgramProp } from '@endge/core'
 import { evaluateSourceExpression } from '@endge/core'
 
 // Элемент ввода значения prop в панели запуска.
-export type QueryRunFieldControl = 'text' | 'number' | 'boolean' | 'json'
+export type QueryRunFieldControl = 'text' | 'number' | 'boolean' | 'json' | 'file'
 
 // Prop Query из defineProps в виде поля формы запуска.
 export interface QueryRunField {
@@ -136,7 +136,7 @@ export function previewGraphQLVariables(
 function readQueryRunField(prop: QueryProgramProp): QueryRunField {
   return {
     key: prop.key,
-    typeLabel: `${prop.type}${prop.array ? '[]' : ''}`,
+    typeLabel: prop.file ? 'File' : `${prop.type}${prop.array ? '[]' : ''}`,
     control: fieldControl(prop),
     optional: prop.optional,
     defaultText: readDefaultText(prop),
@@ -145,6 +145,9 @@ function readQueryRunField(prop: QueryProgramProp): QueryRunField {
 }
 
 function fieldControl(prop: QueryProgramProp): QueryRunFieldControl {
+  if (prop.file) {
+    return 'file'
+  }
   if (prop.array) {
     return 'json'
   }
@@ -173,6 +176,8 @@ function readDefaultText(prop: QueryProgramProp): string | null {
 function parseFieldValue(field: QueryRunField, raw: string): { value?: unknown, error?: string } {
   const text = raw.trim()
   switch (field.control) {
+    case 'file':
+      return {}
     case 'number': {
       const value = Number(text)
       return Number.isFinite(value) ? { value } : { error: 'number' }

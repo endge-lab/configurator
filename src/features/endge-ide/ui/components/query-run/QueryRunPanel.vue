@@ -3,7 +3,7 @@ import type { RQueryEditor } from '@/features/endge-ide/domain/entities/RQueryEd
 import type { QueryRunErrorKind, QueryRunResult } from '@/features/endge-ide/services/query-run/query-runner'
 
 import { Loader2, Play } from 'lucide-vue-next'
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { Badge } from '@/components/ui/badge'
@@ -51,6 +51,24 @@ function errorKindLabel(kind: QueryRunErrorKind): string {
 }
 
 // Значения формы и результат живут только пока панель открыта.
+const files = shallowRef<Record<string, File>>({})
+const fileKey = ref(0)
+function resetFiles(): void {
+  files.value = {}
+  fileKey.value++
+}
+watch(() => props.editor.source, resetFiles)
+function chooseFile(key: string, event: Event): void {
+  const file = (event.target as HTMLInputElement).files?.[0]
+  const next = { ...files.value }
+  if (file) {
+    next[key] = file
+  }
+  else {
+    delete next[key]
+  }
+  files.value = next
+}
 const values = ref<Record<string, string>>({})
 const running = ref(false)
 const result = shallowRef<QueryRunResult | null>(null)
@@ -61,7 +79,8 @@ const parsed = computed(() => parseQueryRunValues(form.value.fields, values.valu
 const variablesPreview = computed(() => form.value.protocol === 'GraphQL'
   ? previewGraphQLVariables(form.value.payload, parsed.value.props, resolveWorkspaceEnvironment)
   : null)
-const canRun = computed(() => !running.value && !form.value.compileError && !Object.keys(parsed.value.errors).length)
+const canRun = computed(() => !running.value && !form.value.compileError && !Object.keys(parsed.value.errors).length
+  && form.value.fields.every(field => field.control !== 'file' || Boolean(files.value[field.key])))
 const tabs = computed(() => {
   const items: { id: ResultTab, label: string }[] = [
     { id: 'response', label: t('endgeIde.queryRun.tabs.response') },
@@ -122,13 +141,14 @@ async function run(): Promise<void> {
   }
   running.value = true
   try {
-    const next = await runQueryForPanel(createEndgeQueryRunDependencies(props.editor), parsed.value.props)
+    const next = await runQueryForPanel(createEndgeQueryRunDependencies(props.editor), { ...parsed.value.props, ...files.value })
     result.value = next
     activeTab.value = next.error?.kind === 'graphql' || (next.graphQLErrors.length && !next.error)
       ? 'errors'
       : next.response || !next.request ? 'response' : 'request'
   }
   finally {
+    resetFiles()
     running.value = false
   }
 }
@@ -187,8 +207,17 @@ defineExpose({ run })
               <span class="query-run-panel__type">{{ field.typeLabel }}</span>
               <span v-if="field.optional" class="query-run-panel__muted">{{ t('endgeIde.queryRun.props.optional') }}</span>
             </label>
+            <input
+              v-if="field.control === 'file'"
+              :id="`query-run-${field.key}`"
+              :key="fileKey"
+              type="file"
+              class="w-full text-xs"
+              :disabled="running"
+              @change="chooseFile(field.key, $event)"
+            >
             <Select
-              v-if="field.control === 'boolean'"
+              v-else-if="field.control === 'boolean'"
               :model-value="fieldValue(field.key) || QUERY_RUN_DEFAULT_OPTION"
               @update:model-value="(value) => setFieldValue(field.key, value)"
             >

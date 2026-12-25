@@ -1357,6 +1357,9 @@
       "trigger": "GraphQL schema"
     },
     "queryRun": {
+      "bodyType": "Body format",
+      "acceptStatuses": "Accepted HTTP statuses",
+      "statusHelp": "For example, 201, 422. Leave blank for all 2xx.",
       "quickRun": "Run",
       "quickRunHint": "Run the Query with default props, no input needed",
       "close": "Hide run panel",
