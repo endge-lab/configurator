@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { VisualSchemaTypeOption } from '@/features/endge-ide/services/visual-schema-editor.types'
 import { computed, ref, watch } from 'vue'
 
 import { useEndgeSourceMonaco } from '@/features/endge-ide/tools/source-editor/use-endge-source-monaco'
@@ -6,10 +7,13 @@ import { useEndgeSourceMonaco } from '@/features/endge-ide/tools/source-editor/u
 const props = defineProps<{
   modelValue: string
   identity?: string
+  readonly?: boolean
+  types?: VisualSchemaTypeOption[]
 }>()
 
 const emit = defineEmits<{
   (event: 'update:modelValue', value: string): void
+  (event: 'open:type', identity: string): void
 }>()
 
 const container = ref<HTMLDivElement | null>(null)
@@ -18,12 +22,21 @@ const source = computed({
   set: value => emit('update:modelValue', value),
 })
 
+const symbols = computed(() => props.types?.map(type => ({
+  identity: type.identity,
+  displayName: type.label,
+  category: type.category,
+  qualifiedIdentity: type.qualifiedIdentity,
+})))
 const monacoAdapter = useEndgeSourceMonaco({
   container,
   sourceKind: 'type',
   value: () => source.value,
   onChange: (value) => { source.value = value },
   owner: 'endge-type-source',
+  readOnly: props.readonly,
+  typeSymbols: () => symbols.value,
+  openType: props.types ? identity => emit('open:type', identity) : undefined,
   ownerIdentity: () => props.identity,
 })
 

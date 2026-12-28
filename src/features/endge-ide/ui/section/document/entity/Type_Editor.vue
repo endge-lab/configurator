@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { DomainDocumentType } from '@endge/core'
 import type { RTypeEditor } from '@/features/endge-ide/domain/entities/RTypeEditor'
-
-import { Endge } from '@endge/core'
+import type { VisualSchemaTypeOption } from '@/features/endge-ide/services/visual-schema-editor.types'
+import type { ModuleTypeBinding } from '@/features/endge-ide/ui/section/modules/use-module-type-dependencies'
+import { Endge, parseQualifiedReference, qualifiedIdentity } from '@endge/core'
 import { useDomainStore } from '@endge/ui-vue'
 import { Code2, Eye, FileJson2, ListTree, Loader2, RotateCcw, Save, Settings2 } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
@@ -27,13 +28,22 @@ import SourceDocumentEditorShell from '@/features/endge-ide/ui/components/source
 import SourceFormatButton from '@/features/endge-ide/ui/components/source-document-editor/SourceFormatButton.vue'
 import TypeSourceEditor from '@/features/endge-ide/ui/components/TypeSourceEditor.vue'
 import TypeVisualEditor from '@/features/endge-ide/ui/components/TypeVisualEditor.vue'
+import { useModuleTypeDependencies } from '@/features/endge-ide/ui/section/modules/use-module-type-dependencies'
 import { useSmartTabSelection, useSmartTabSharedViewState } from '@/features/endge-ide/ui/smart-tabs'
 
 interface SourceEditorHandle {
   formatDocument: () => Promise<void>
 }
 
-const editor = computed(() => EndgeIDE.tabs.documentEditorModel.value as RTypeEditor | null)
+const props = defineProps<{ moduleType?: ModuleTypeBinding }>()
+defineEmits<{ reload: [] }>()
+const editor = computed(() => props.moduleType?.session.editor ?? EndgeIDE.tabs.documentEditorModel.value as RTypeEditor | null)
+const readonly = computed(() => props.moduleType?.readonly || Endge.mode === 'debugger')
+const saving = computed(() => props.moduleType?.session.saving ?? EndgeIDE.busy.value)
+const { visible, tree } = useModuleTypeDependencies(() => props.moduleType)
+const identity = computed(() => props.moduleType
+  ? qualifiedIdentity(props.moduleType.module, props.moduleType.identity)
+  : editor.value?.identity || editor.value?.name)
 const domainStore = useDomainStore()
 const activeTab = useSmartTabSelection(
   'editor.active-tab',
@@ -47,18 +57,40 @@ const tabs = [
   { value: 'source', label: 'Source', icon: Code2 },
 ] as const
 
-const visualTypes = computed(() => domainStore.typeCatalog
-  .map(type => ({
-    identity: type.identity,
-    label: type.displayName || type.identity,
-    category: type.category,
-    source: String(Endge.domain.getType(type.identity)?.source ?? ''),
-  }))
-  .filter(type => type.identity !== '')
-  .sort((left, right) => {
+const visualTypes = computed(() => {
+  const owner = props.moduleType
+  const types: VisualSchemaTypeOption[] = domainStore.typeCatalog
+    .filter((type) => {
+      if (!owner || type.category !== 'user') {
+        return true
+      }
+      const linked = Endge.domain.sharedModules.owner('types', type.identity)
+      return linked?.exported && linked.module !== owner.module
+    })
+    .map(type => ({
+      identity: type.identity,
+      label: type.displayName || type.identity,
+      category: type.category,
+      source: String(Endge.domain.getType(type.identity)?.source ?? ''),
+    }))
+  if (owner) {
+    for (const doc of owner.documents) {
+      if (doc.type === 'types') {
+        types.push({
+          identity: doc.identity,
+          qualifiedIdentity: qualifiedIdentity(owner.module, doc.identity),
+          label: doc.displayName || doc.identity,
+          category: 'user',
+          source: String(doc.data.source ?? ''),
+        })
+      }
+    }
+  }
+  return types.filter(type => type.identity !== '').sort((left, right) => {
     const order = { primitive: 0, reference: 1, user: 2 }
     return order[left.category] - order[right.category] || left.label.localeCompare(right.label)
-  }))
+  })
+})
 const visualWorkspaceState = useSmartTabSharedViewState(
   'type-editor.visual-workspace',
   {
@@ -87,6 +119,19 @@ function openTypeDocument(typeId: string): void {
     toast.warning('Не указан тип')
     return
   }
+  const owner = props.moduleType
+  const qualified = parseQualifiedReference(id)
+  if (owner && (!qualified || qualified.module === owner.module)) {
+    const doc = owner.documents.find(item => item.type === 'types' && item.identity === (qualified?.entity ?? id))
+    if (doc) {
+      EndgeIDE.tabs.openSharedModuleDocument({ identity: owner.module, name: owner.name }, 'types', doc)
+      return
+    }
+  }
+  if (qualified) {
+    EndgeIDE.tabs.openSourceReference({ target: 'type', identity: id, range: { start: 0, end: 0 } })
+    return
+  }
   const type = Endge.domain.getType(id)
   if (type?.isPrimitive) {
     toast.info('Это примитивный тип')
@@ -96,7 +141,9 @@ function openTypeDocument(typeId: string): void {
 }
 
 function updateTypeSource(value: string): void {
-  editor.value?.applySourceText(value)
+  if (!readonly.value) {
+    editor.value?.applySourceText(value)
+  }
 }
 
 function updateVisualPanelSizes(sizes: number[]): void {
@@ -105,7 +152,7 @@ function updateVisualPanelSizes(sizes: number[]): void {
 
 async function save(): Promise<void> {
   const current = editor.value
-  if (!current) {
+  if (!current || readonly.value || saving.value) {
     return
   }
 
@@ -125,11 +172,13 @@ async function save(): Promise<void> {
   <SourceDocumentEditorShell
     v-if="editor"
     :document-id="editor.id"
-    :identity="editor.identity || editor.name"
+    :identity="identity"
     :display-name="editor.name"
     document-type="type"
     :dependency-source="editor.source"
     :dependency-draft="editor"
+    :dependency-tree="tree"
+    @dependencies-visible-change="visible = $event"
   >
     <template #center>
       <TooltipProvider>
@@ -159,11 +208,11 @@ async function save(): Promise<void> {
                 variant="ghost"
                 size="icon"
                 class="h-7 w-7"
-                :disabled="EndgeIDE.busy.value"
+                :disabled="readonly || saving || moduleType?.session.conflict"
                 aria-label="Сохранить"
                 @click="save"
               >
-                <Loader2 v-if="EndgeIDE.busy.value" class="size-4 animate-spin" />
+                <Loader2 v-if="saving" class="size-4 animate-spin" />
                 <Save v-else class="size-4" />
               </Button>
             </TooltipTrigger>
@@ -174,7 +223,7 @@ async function save(): Promise<void> {
     </template>
 
     <template #right>
-      <TooltipProvider v-if="activeTab === 'source'">
+      <TooltipProvider v-if="activeTab === 'source' && !readonly">
         <div class="flex items-center rounded-md border bg-muted/40 p-0.5">
           <SourceFormatButton @click="sourceEditorRef?.formatDocument()" />
           <Tooltip>
@@ -224,17 +273,27 @@ async function save(): Promise<void> {
       </TooltipProvider>
     </template>
 
-    <div class="min-h-0 flex-1 overflow-hidden">
-      <DocumentGeneralSettingsPanel v-if="activeTab === 'general'">
+    <div v-if="moduleType?.session.conflict" class="flex items-center gap-3 border-b bg-destructive/10 p-2 text-sm" role="alert">
+      {{ $t('sharedModules.conflict') }}
+      <Button size="sm" variant="outline" @click="$emit('reload')">
+        {{ $t('sharedModules.reload') }}
+      </Button>
+    </div>
+    <div class="min-h-0 flex-1 overflow-hidden" :inert="moduleType?.session.saving">
+      <DocumentGeneralSettingsPanel
+        v-if="activeTab === 'general'"
+        :session="moduleType?.session.metadata"
+        :module-document="moduleType ? { module: moduleType.module, collection: 'types', id: editor.id } : undefined"
+      >
         <div class="max-w-xl space-y-5">
           <DocumentIdField :document-id="editor.id" />
           <div class="space-y-2">
             <Label for="type-identity">{{ $t('uiText.identity7e5a975b') }}</Label>
-            <DocumentIdentityInput id="type-identity" v-model="editor.identity" class="font-mono" spellcheck="false" />
+            <DocumentIdentityInput id="type-identity" v-model="editor.identity" :readonly="readonly" class="font-mono" spellcheck="false" />
           </div>
           <div class="space-y-2">
             <Label for="type-name">{{ $t('uiText.typeNamebebb44b3') }}</Label>
-            <Input id="type-name" v-model="editor.name" />
+            <Input id="type-name" v-model="editor.name" :readonly="readonly" />
           </div>
           <div class="space-y-2">
             <Label for="type-source-version">{{ $t('uiText.typeSourceVersion4b28fe73') }}</Label>
@@ -244,7 +303,7 @@ async function save(): Promise<void> {
             <Label for="type-description">{{ $t('uiText.descriptionF5441f6a') }}</Label>
             <Textarea
               id="type-description"
-              v-model="editor.description"
+              v-model="editor.description" :readonly="readonly"
               :rows="5"
               placeholder="Назначение типа и особенности его использования"
             />
@@ -257,6 +316,7 @@ async function save(): Promise<void> {
         :model-value="editor.source"
         :identity="editor.identity || editor.name"
         :types="visualTypes"
+        :readonly="readonly"
         :show-preview="visualShowPreview"
         :show-example="visualShowExample"
         :panel-sizes="visualPanelSizes"
@@ -269,7 +329,10 @@ async function save(): Promise<void> {
         v-else
         ref="sourceEditorRef"
         :model-value="editor.source"
-        :identity="editor.identity || editor.name"
+        :identity="identity"
+        :readonly="readonly"
+        :types="moduleType ? visualTypes : undefined"
+        @open:type="openTypeDocument"
         @update:model-value="updateTypeSource"
       />
     </div>

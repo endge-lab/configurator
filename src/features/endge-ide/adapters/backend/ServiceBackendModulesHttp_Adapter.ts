@@ -136,6 +136,8 @@ export interface SharedModuleState {
 
 /** One change in the module history: a document, folder or resource snapshot. */
 export interface SharedModuleRevision {
+  accessTokenId?: string
+  accessTokenName?: string
   id: string
   changeSequence: number
   kind: 'document' | 'folder' | 'resource'
@@ -409,9 +411,9 @@ export class ServiceBackendModulesHttpAdapter {
   }
 
   /** Module history newest first; after/upTo select the changes of one commit or the uncommitted tail. */
-  public revisions(identity: string, filter: { after?: number, upTo?: number, kind?: string, type?: string, entity?: string, limit?: number } = {}, signal?: AbortSignal): Promise<{ items: SharedModuleRevision[], total: number }> {
+  public revisions(identity: string, filter: { after?: number, upTo?: number, kind?: string, type?: string, entity?: string, limit?: number, offset?: number } = {}, signal?: AbortSignal): Promise<{ items: SharedModuleRevision[], total: number }> {
     const query = new URLSearchParams({ limit: String(filter.limit ?? 200) })
-    for (const key of ['after', 'upTo', 'kind', 'type', 'entity'] as const) {
+    for (const key of ['after', 'upTo', 'kind', 'type', 'entity', 'offset'] as const) {
       if (filter[key] !== undefined && filter[key] !== '') {
         query.set(key, String(filter[key]))
       }
@@ -431,7 +433,18 @@ export class ServiceBackendModulesHttpAdapter {
     if (filters.target) {
       query.set('target', filters.target)
     }
-    return this._json(`${this._identity(identity)}/usage?${query}`, { signal })
+    const items: SharedModuleUsageWorkspace[] = []
+    let total: number
+    do {
+      const page = await this._json<{ items: SharedModuleUsageWorkspace[], total: number }>(`${this._identity(identity)}/usage?${query}`, { signal })
+      total = page.total
+      if (!page.items.length) {
+        break
+      }
+      items.push(...page.items)
+      query.set('offset', String(items.length))
+    } while (items.length < total)
+    return { items, total }
   }
 
   // --- Workspace links (X-Endge-Workspace) ---

@@ -22,6 +22,7 @@ export interface DocumentDependencyNode {
   alias: string | null
   title: string
   documentType: DomainDocumentType | null
+  moduleDocument?: { module: string, name: string, collection: string, identity: string }
   icon: string
   colorClass: string
   badgeIcon: string | null

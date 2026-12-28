@@ -5,7 +5,7 @@ import type {
   DocumentDependencyTreeResult,
 } from '@/features/endge-ide/services/document-dependencies/document-dependency-types'
 
-import { Endge } from '@endge/core'
+import { Endge, parseQualifiedReference } from '@endge/core'
 import { TriangleAlert } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
 
@@ -103,6 +103,15 @@ function scheduleRefresh(): void {
 
 function openDocument(node: DocumentDependencyNode): void {
   if (!node.documentType || node.status === 'missing') {
+    return
+  }
+  if (node.moduleDocument) {
+    const { module, name, collection, identity } = node.moduleDocument
+    EndgeIDE.tabs.openSharedModuleDocument({ identity: module, name }, collection, { identity, displayName: node.title })
+    return
+  }
+  if (node.documentType === 'type' && parseQualifiedReference(node.identity)) {
+    EndgeIDE.tabs.openSourceReference({ target: 'type', identity: node.identity, range: { start: 0, end: 0 } })
     return
   }
   EndgeIDE.tabs.openDocument(node.identity, node.documentType)

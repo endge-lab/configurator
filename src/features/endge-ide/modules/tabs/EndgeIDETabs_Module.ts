@@ -40,7 +40,7 @@ import {
   readOnlyDocument,
   REFERENCE_TARGET_COLLECTIONS,
 } from '@endge/core'
-import { defineAsyncComponent, effectScope, markRaw, reactive, shallowRef, watch } from 'vue'
+import { defineAsyncComponent, effectScope, markRaw, reactive, shallowReactive, shallowRef, watch } from 'vue'
 
 import { toast } from 'vue-sonner'
 import {
@@ -98,6 +98,7 @@ import { resolveDiagnosticsDocumentTarget } from '@/features/endge-ide/services/
 import { DocumentMetadataSession as DocumentMetadataEditorSession } from '@/features/endge-ide/services/document-metadata-session'
 import { getDomainDocumentPath } from '@/features/endge-ide/services/domain/domain-document-path'
 import { getComponentSFCPresentationKind, getDomainDocumentLabel } from '@/features/endge-ide/services/domain/domain-entity-presentation'
+import { ModuleTypeSession } from '@/features/endge-ide/services/shared-modules/module-type-session'
 import { moduleDocumentPresentation } from '@/features/endge-ide/services/shared-modules/module-usage-tree'
 import { resolveSourceReferenceDocumentTarget } from '@/features/endge-ide/services/source-reference/source-reference-document-target'
 import {
@@ -289,6 +290,7 @@ type DocResolver = (documentId: string) => EditorSession | null
 export class EndgeIDETabs_Module {
   private _tabsApi: SmartTabsApi
   private _isRegistryBootstrapped = false
+  private readonly _moduleTypes = shallowReactive(new Map<string, ModuleTypeSession>())
   private _sessionByTabId = new Map<string, EditorSession>()
   private _stopPreviewWatch?: () => void
   private _sourceNavigationToken = 0
@@ -386,6 +388,7 @@ export class EndgeIDETabs_Module {
     this._tabsApi.flushStorage()
     this._tabsApi = this._createTabsApi(false)
     this._isRegistryBootstrapped = false
+    this._moduleTypes.clear()
     this._sessionByTabId.clear()
     this._documentEditorModel.value = null
     this._documentModel.value = null
@@ -407,6 +410,7 @@ export class EndgeIDETabs_Module {
           this._stopPreviewWatch?.()
           this._stopPreviewWatch = undefined
         }
+        this._moduleTypes.delete(tab.id)
         this._sessionByTabId.delete(tab.id)
       },
     })
@@ -516,6 +520,10 @@ export class EndgeIDETabs_Module {
    * Возвращает true, когда активный редактор отличается от последнего успешного сохранения.
    */
   public isTabDirty(id: string): boolean {
+    const moduleType = this._moduleTypes.get(id)
+    if (moduleType) {
+      return moduleType.dirty
+    }
     if (id === 'workspace-settings') {
       return (
         (this._workspace?.editor.value?.dirty ?? false)
@@ -638,6 +646,10 @@ export class EndgeIDETabs_Module {
           })
         }
       }
+      return
+    }
+    if (activeTab.viewId === VIEW_ID_SHARED_MODULE_DOCUMENT) {
+      await this._moduleTypes.get(activeTab.id)?.save?.()
       return
     }
     if (activeTab.viewId === VIEW_ID_FACET_DOCUMENT) {
@@ -1001,6 +1013,16 @@ export class EndgeIDETabs_Module {
 
   public hasOpenModuleDocuments(identity: string): boolean {
     return this.openTabs.value.some(tab => tab.viewId === VIEW_ID_SHARED_MODULE_DOCUMENT && tab.payload?.module === identity)
+  }
+
+  public moduleTypeSession(module: string, identity: string): ModuleTypeSession {
+    const key = this.sharedModuleDocumentTabId(module, 'types', identity)
+    let session = this._moduleTypes.get(key)
+    if (!session) {
+      session = reactive(new ModuleTypeSession()) as ModuleTypeSession
+      this._moduleTypes.set(key, session)
+    }
+    return session
   }
 
   public sharedModuleDocumentTabId(module: string, collection: string, identity: string): string {

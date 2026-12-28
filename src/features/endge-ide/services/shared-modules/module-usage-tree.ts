@@ -11,6 +11,11 @@ const TARGETS = Object.fromEntries(Object.entries(REFERENCE_TARGET_COLLECTIONS).
 
 // Вид документа для иконки и цвета по коллекции backend.
 export function presentationType(collection: string | undefined): DomainDocumentType | null {
+  // The persistence collection is shared with primitives. Module documents
+  // are authored types and must use the same graph keys as their references.
+  if (collection === 'types') {
+    return 'type'
+  }
   return (Object.keys(DOMAIN_DOCUMENT_DESCRIPTORS) as DomainDocumentType[]).find(type => DOMAIN_DOCUMENT_DESCRIPTORS[type]?.persistence?.collection === collection) ?? null
 }
 

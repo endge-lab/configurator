@@ -80,6 +80,13 @@ test.describe('общие модули в Configurator', () => {
     await expect(panel.getByTestId('module-artifacts')).toHaveCount(0)
     await panel.getByRole('button', { name: probe, exact: true }).click()
     await expect(page.getByRole('tab', { name: new RegExp(probe) })).toBeVisible()
+    for (const name of ['Visual', 'Source', 'Предпросмотр', 'Пример', 'Показать зависимости документа']) {
+      await expect(page.getByRole('button', { name, exact: true })).toBeVisible()
+    }
+    await expect(page.locator('.type-visual-editor__type-select').first()).toContainText('String')
+    await page.getByRole('button', { name: 'Source', exact: true }).click()
+    await page.getByRole('button', { name: 'Visual', exact: true }).click()
+    await expect(page.locator('.type-visual-editor__workspace')).toBeVisible()
     await vocabs.getByRole('button', { name: 'Справочники (пилот)' }).click()
 
     await panel.getByRole('tab', { name: 'История', exact: true }).click()

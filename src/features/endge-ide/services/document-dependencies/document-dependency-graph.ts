@@ -10,6 +10,7 @@ import type {
   StoreSourceArtifact,
   TypeSourceDefinition,
 } from '@endge/core'
+import type { SharedModuleDocument } from '@/features/endge-ide/adapters/backend/ServiceBackendModulesHttp_Adapter'
 import type {
   DocumentDependencyDiagnostic,
   DocumentDependencyNode,
@@ -22,13 +23,25 @@ import {
   ComponentType,
   Endge,
   FilterType,
+  listSourceReferences,
+  parseQualifiedReference,
+  qualifiedIdentity,
   QueryType,
 } from '@endge/core'
 
 import { resolveDomainEntityPresentation } from '@/features/endge-ide/services/domain/domain-entity-presentation'
+import { presentationType } from '@/features/endge-ide/services/shared-modules/module-usage-tree'
 import { normalizeDomainWorkingSetEntityType } from '@/features/endge-ide/tools/resolve-domain-working-set'
 
+interface ModuleScope {
+  module: string
+  name: string
+  documents: readonly SharedModuleDocument[]
+}
+
 interface DocumentRef {
+  owner?: DocumentDependencyNode['moduleDocument']
+  displayName?: string
   entityType: string
   id: string | number
   identity: string
@@ -116,13 +129,15 @@ export function buildDocumentDependencyTree(
 // Добавляет обратный обход `Используется в` к обычному нисходящему дереву.
 export function buildDocumentDependencyHierarchy(
   input: DocumentDependencyTreeInput,
+  scope?: ModuleScope,
 ): DocumentDependencyTreeResult {
-  return buildTree(input, true)
+  return buildTree(input, true, scope)
 }
 
 function buildTree(
   input: DocumentDependencyTreeInput,
   includeIncoming: boolean,
+  scope?: ModuleScope,
 ): DocumentDependencyTreeResult {
   const rootRef = makeRef(input.documentType, input.id ?? input.identity, input.identity)
   const draft = resolveDraftDependencies(input)
@@ -135,6 +150,9 @@ function buildTree(
     ? new Map([[refKey(rootRef), draft.dependencies]])
     : new Map<string, ProgramDependency[]>()
   const outgoingIndex = buildOutgoingIndex(overlay)
+  if (scope) {
+    addModuleTypeEdges(outgoingIndex, scope, input)
+  }
   const rootKey = refKey(rootRef)
   const downstream = buildOutgoingNodes(
     rootRef,
@@ -210,6 +228,69 @@ function buildOutgoingIndex(
   }
 
   return index
+}
+
+// Module snapshots are immutable. Reparse only the edited Source on keystrokes.
+const moduleReferences = new WeakMap<SharedModuleDocument, ReturnType<typeof listSourceReferences>>()
+
+function moduleDocumentReferences(doc: SharedModuleDocument, source: string) {
+  if (source !== doc.data.source) {
+    return listSourceReferences(doc.type, source)
+  }
+  let refs = moduleReferences.get(doc)
+  if (!refs) {
+    refs = listSourceReferences(doc.type, source)
+    moduleReferences.set(doc, refs)
+  }
+  return refs
+}
+
+// A module can be opened before it is connected to this workspace. Index
+// its own references under qualified keys, without installing it in Domain.
+function addModuleTypeEdges(index: Map<string, DependencyEdge[]>, scope: ModuleScope, draft: DocumentDependencyTreeInput): void {
+  const localTypes = new Map<string, DocumentRef>()
+  const fromDocument = (doc: SharedModuleDocument, kind: string): DocumentRef => ({
+    ...makeRef(kind, doc.id, qualifiedIdentity(scope.module, doc.identity)),
+    owner: { module: scope.module, name: scope.name, collection: doc.type, identity: doc.identity },
+    displayName: doc.displayName,
+  })
+  for (const doc of scope.documents) {
+    if (doc.type === 'types') {
+      localTypes.set(doc.identity, fromDocument(doc, 'type'))
+    }
+  }
+  for (const doc of scope.documents) {
+    const kind = presentationType(doc.type)
+    if (!kind) {
+      continue
+    }
+    const from = fromDocument(doc, kind)
+    const source = from.identity === draft.identity && doc.type === 'types' ? draft.source : doc.data.source
+    if (typeof source !== 'string') {
+      continue
+    }
+    // Replace materialized type edges with current module data, including
+    // unpublished changes. Keep non-type edges of other Program documents.
+    const key = refKey(from)
+    const previous = index.get(key) ?? []
+    index.set(key, previous.filter(edge => edge.to.entityType !== 'type'))
+    for (const ref of moduleDocumentReferences(doc, source)) {
+      if (ref.collection !== 'types') {
+        continue
+      }
+      const qualified = parseQualifiedReference(ref.identity)
+      const own = qualified ? qualified.module === scope.module && localTypes.get(qualified.entity) : localTypes.get(ref.identity)
+      if (!own && !qualified && Endge.domain.getType(ref.identity)?.isPrimitive) {
+        continue
+      }
+      appendEdge(index, {
+        from,
+        to: own || makeRef('type', ref.identity, ref.identity),
+        role: 'type-reference',
+        origin: 'source',
+      })
+    }
+  }
 }
 
 function appendProgramEdges(
@@ -307,13 +388,14 @@ function makeNode(ref: DocumentRef, id: string, relationRole: string | null): Do
   const documentType = resolveDocumentType(ref.entityType, ref.identity)
   const presentationType = documentType ?? fallbackPresentationType(ref.entityType)
   const visual = resolveDomainEntityPresentation(presentationType, ref.identity)
-  const exists = documentExists(documentType, ref.identity)
+  const exists = !!ref.owner || documentExists(documentType, ref.identity)
   return {
     id,
     kind: ref.entityType === 'composition' ? 'composition' : 'document',
     identity: ref.identity,
     alias: null,
-    title: visual.title,
+    title: ref.displayName || visual.title,
+    ...(ref.owner ? { moduleDocument: ref.owner } : {}),
     documentType: exists ? documentType : null,
     icon: visual.icon,
     colorClass: visual.colorClass,

@@ -106,7 +106,17 @@ const definitionItemCount = computed(() => {
   }
   return 1
 })
-const typeMap = computed(() => new Map(props.types.map(type => [type.identity, type])))
+// Both forms can occur in module Source. Keep a single picker entry.
+const typeMap = computed(() => {
+  const types = new Map<string, VisualSchemaTypeOption>()
+  for (const type of props.types) {
+    types.set(type.identity, type)
+    if (type.qualifiedIdentity) {
+      types.set(type.qualifiedIdentity, type)
+    }
+  }
+  return types
+})
 const referenceTypeSelectOptions = computed(() => props.types.map(type => ({
   value: type.identity,
   label: type.label === type.identity ? type.identity : `${type.identity} — ${type.label}`,
@@ -812,7 +822,9 @@ function openTypeFromModifiedClick(expression: TypeSourceExpression, event: Mous
 }
 
 function fieldTypeSelectionValue(field: TypeSourceField): string {
-  return field.type.kind === 'reference' ? field.type.identity : INLINE_OBJECT_VALUE
+  return field.type.kind === 'reference'
+    ? typeMap.value.get(field.type.identity)?.identity ?? field.type.identity
+    : INLINE_OBJECT_VALUE
 }
 
 function canSelectFieldType(field: TypeSourceField): boolean {
@@ -1150,15 +1162,16 @@ function sampleForExpression(expression: TypeSourceExpression, visited: Set<stri
                   v-for="(value, index) in definition.values"
                   :key="`${typeof value}:${String(value)}:${index}`"
                   class="type-visual-editor__list-row"
-                  draggable="true"
+                  :draggable="!props.readonly"
                   @dragstart="draggedListIndex = index"
                   @dragover.prevent
                   @drop.prevent="moveListItem(index)"
                 >
-                  <GripVertical class="size-3.5 text-muted-foreground/50" />
+                  <GripVertical v-if="!props.readonly" class="size-3.5 text-muted-foreground/50" />
                   <CircleDot class="size-3.5 text-emerald-500" />
+                  <span v-if="props.readonly">{{ value }}</span>
                   <Input
-                    v-if="typeof value !== 'boolean'"
+                    v-else-if="typeof value !== 'boolean'"
                     :model-value="String(value)"
                     class="h-7 flex-1 border-transparent font-mono text-xs shadow-none"
                     @change="updateEnumValue(index, ($event.target as HTMLInputElement).value)"
@@ -1177,7 +1190,7 @@ function sampleForExpression(expression: TypeSourceExpression, visited: Set<stri
                     </SelectContent>
                   </Select>
                   <span class="type-visual-editor__value-kind">{{ typeof value }}</span>
-                  <Button variant="ghost" size="icon" class="size-7" :disabled="definition.values.length <= 1" @click="removeListItem(index)">
+                  <Button v-if="!props.readonly" variant="ghost" size="icon" class="size-7" :disabled="definition.values.length <= 1" @click="removeListItem(index)">
                     <Trash2 class="size-3.5" />
                   </Button>
                 </div>
@@ -1188,15 +1201,15 @@ function sampleForExpression(expression: TypeSourceExpression, visited: Set<stri
                   v-for="(variant, index) in definition.variants"
                   :key="`${expressionLabel(variant)}:${index}`"
                   class="type-visual-editor__list-row"
-                  draggable="true"
+                  :draggable="!props.readonly"
                   @dragstart="draggedListIndex = index"
                   @dragover.prevent
                   @drop.prevent="moveListItem(index)"
                 >
-                  <GripVertical class="size-3.5 text-muted-foreground/50" />
+                  <GripVertical v-if="!props.readonly" class="size-3.5 text-muted-foreground/50" />
                   <Braces class="size-3.5 text-violet-500" />
                   <SearchableSelect
-                    v-if="variant.kind === 'reference'"
+                    v-if="!props.readonly && variant.kind === 'reference'"
                     :model-value="variant.identity"
                     :options="referenceTypeSelectOptions"
                     trigger-class="h-7 flex-1 border-transparent shadow-none"
@@ -1210,7 +1223,7 @@ function sampleForExpression(expression: TypeSourceExpression, visited: Set<stri
                   <Button v-if="variant.kind === 'reference'" variant="ghost" size="icon" class="size-7" @click="emit('open:type', variant.identity)">
                     <ExternalLink class="size-3.5" />
                   </Button>
-                  <Button variant="ghost" size="icon" class="size-7" :disabled="definition.variants.length <= 2" @click="removeListItem(index)">
+                  <Button v-if="!props.readonly" variant="ghost" size="icon" class="size-7" :disabled="definition.variants.length <= 2" @click="removeListItem(index)">
                     <Trash2 class="size-3.5" />
                   </Button>
                 </div>
@@ -1220,7 +1233,7 @@ function sampleForExpression(expression: TypeSourceExpression, visited: Set<stri
                 <span class="type-visual-editor__array-bracket">{{ $t('uiText.symbolcdcd5c9a') }}</span>
                 <span>{{ $t('uiText.itemsb202dc0b') }}</span>
                 <SearchableSelect
-                  v-if="definition.items.kind === 'reference'"
+                  v-if="!props.readonly && definition.items.kind === 'reference'"
                   :model-value="definition.items.identity"
                   :options="referenceTypeSelectOptions"
                   trigger-class="h-7 w-56 border-transparent shadow-none"
