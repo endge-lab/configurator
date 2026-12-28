@@ -15,6 +15,7 @@ import { useSmartTabSelection, useSmartTabViewState } from '@/features/endge-ide
 
 const props = withDefaults(defineProps<{
   session?: DocumentMetadataSession | null
+  moduleDocument?: { module: string, collection: string, id: string }
   contentClass?: string
 }>(), {
   session: null,
@@ -29,6 +30,10 @@ const sidebarWidth = useSmartTabViewState<number>('document.general-settings-wid
 })
 // Адрес истории ревизий текущего документа; null, если документ не хранится в backend.
 const revisionTarget = computed(() => {
+  if (props.moduleDocument) {
+    const { collection, id } = props.moduleDocument
+    return session.value?.readOnly ? null : { loadPage: loadModuleRevisions, collection, identity: id }
+  }
   const documentType = session.value?.documentType
   const workspaceIdentity = Configurator.context.activeWorkspaceIdentity
   const model = EndgeIDE.tabs.documentModel.value as { identity?: unknown } | null
@@ -36,6 +41,30 @@ const revisionTarget = computed(() => {
   const identity = typeof model?.identity === 'string' ? model.identity : ''
   return workspaceIdentity && collection && identity ? { workspaceIdentity, collection, identity } : null
 })
+async function loadModuleRevisions(offset: number, limit: number) {
+  if (props.moduleDocument) {
+    const page = await EndgeIDE.moduleCatalog.transport.revisions(props.moduleDocument.module, {
+      kind: 'document',
+      type: props.moduleDocument.collection,
+      entity: props.moduleDocument.id,
+      limit,
+      offset,
+    })
+    return {
+      total: page.total,
+      items: page.items.map(item => ({
+        id: item.id,
+        revisionNumber: item.revision,
+        operation: item.operation,
+        createdAt: item.createdAt,
+        createdBy: item.createdBy,
+        agent: item.accessTokenId ? { tokenId: item.accessTokenId, name: item.accessTokenName ?? null } : null,
+      })),
+    }
+  }
+  return { total: 0, items: [] }
+}
+
 const sections = computed(() => [
   { id: 'general' as const, label: t('documentMetadata.general'), icon: Settings2 },
   { id: 'metadata' as const, label: t('documentMetadata.metadata'), icon: FileJson2 },

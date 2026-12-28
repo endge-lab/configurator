@@ -4,7 +4,7 @@ import type { Component } from 'vue'
 import type { SharedModuleDocument } from '@/features/endge-ide/adapters/backend/ServiceBackendModulesHttp_Adapter'
 import { Endge } from '@endge/core'
 import { Globe, Loader2, Lock, Package, Save } from 'lucide-vue-next'
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
 import { getIconComponent } from '@/components/layouts/grid/icons'
@@ -15,6 +15,7 @@ import { useEndgeIDEContext } from '@/features/endge-ide/services/context/use-en
 import { moduleDocumentPresentation } from '@/features/endge-ide/services/shared-modules/module-usage-tree'
 import { loadSharedModuleState } from '@/features/endge-ide/services/shared-modules/shared-module-visuals'
 import SourceDocumentEditorShell from '@/features/endge-ide/ui/components/source-document-editor/SourceDocumentEditorShell.vue'
+import TypeEditor from '../document/entity/Type_Editor.vue'
 import SharedModuleSourceEditor from './SharedModuleSourceEditor.vue'
 
 // Документ общего модуля в обычной отдельной вкладке. Администратор платформы
@@ -23,11 +24,14 @@ import SharedModuleSourceEditor from './SharedModuleSourceEditor.vue'
 const props = defineProps<{ module: string, collection: string, identity: string }>()
 const { t } = useI18n()
 const { state: sessionState } = useConfiguratorSession()
-const canEdit = computed(() => sessionState.value.status === 'authenticated' && sessionState.value.session.platformAdmin)
+const archived = ref(false)
+const canManage = computed(() => sessionState.value.status === 'authenticated' && sessionState.value.session.platformAdmin)
+const canEdit = computed(() => canManage.value && !archived.value && Endge.mode !== 'debugger')
+const typeSession = props.collection === 'types' ? EndgeIDE.tabs.moduleTypeSession(props.module, props.identity) : null
+const documents = shallowRef<SharedModuleDocument[]>([])
 const transport = EndgeIDE.moduleCatalog.transport
 const context = useEndgeIDEContext()
 const SOURCE_KINDS: Partial<Record<string, SourceKind>> = {
-  'types': 'type',
   'queries': 'query',
   'stores': 'store',
   'updates': 'update',
@@ -50,30 +54,55 @@ const retry = ref(0)
 const SEPARATOR = '›'
 const dirty = computed(() => typeof document.value?.data.source === 'string' && document.value.data.source !== source.value)
 
-watch([() => [props.module, props.collection, props.identity], retry, canEdit], async (_value, _previous, onCleanup) => {
+watch([() => [props.module, props.collection, props.identity], retry, canManage], async ([, attempt], previous, onCleanup) => {
   const request = new AbortController()
   onCleanup(() => request.abort())
+  document.value = undefined
+  documents.value = []
   error.value = ''
   conflict.value = false
   try {
-    if (canEdit.value) {
+    if (canManage.value) {
       const state = await transport.state(props.module, request.signal)
+      if (request.signal.aborted) {
+        return
+      }
       moduleName.value = state.module.name
-      document.value = state.documents.find(item => item.type === props.collection && item.identity === props.identity)
+      archived.value = state.archived
+      documents.value = state.documents.filter(item => !item.deletedAt)
     }
     else {
       const module = Endge.domain.sharedModules.get(props.module)
       moduleName.value = module?.name ?? props.module
-      const published = module?.documents[props.collection]?.find(item => item.identity === props.identity)
-      document.value = published
-        ? { id: published.state.id, type: props.collection, identity: props.identity, displayName: String(published.displayName ?? props.identity), data: published, exported: published.exported === true, revision: published.state.revision }
-        : undefined
+      archived.value = module?.archived ?? false
+      documents.value = Object.entries(module?.documents ?? {}).flatMap(([type, items]) =>
+        (items ?? []).filter(item => !item.state.deletedAt).map(item => ({
+          id: item.state.id,
+          type,
+          identity: String(item.identity),
+          displayName: String(item.displayName ?? item.identity),
+          description: String(item.description ?? ''),
+          data: item,
+          exported: item.exported === true,
+          revision: item.state.revision,
+        })))
     }
-    if (!request.signal.aborted) {
-      if (!document.value) {
-        error.value = t('sharedModules.documentMissing')
+    const current = documents.value.find(item => item.type === props.collection && item.identity === props.identity)
+    if (!current) {
+      error.value = t('sharedModules.documentMissing')
+      return
+    }
+    document.value = current
+    if (typeSession) {
+      if (!canEdit.value || !typeSession.dirty || attempt !== (previous[1] ?? 0)) {
+        typeSession.load(current, !canEdit.value)
       }
-      source.value = String(document.value?.data.source ?? '')
+      else if (typeSession.original?.revision !== current.revision || typeSession.original.id !== current.id) {
+        typeSession.conflict = true
+      }
+    }
+    else {
+      source.value = String(current.data.source ?? '')
     }
   }
   catch (cause) {
@@ -84,16 +113,39 @@ watch([() => [props.module, props.collection, props.identity], retry, canEdit], 
 }, { immediate: true })
 
 async function save(): Promise<void> {
-  if (!document.value || !canEdit.value || saving.value) {
+  if (!document.value || !canEdit.value || saving.value || typeSession?.saving) {
     return
+  }
+  if (typeSession) {
+    if (!typeSession.dirty || typeSession.conflict || !typeSession.editor.identity.trim()) {
+      return
+    }
+    if (!typeSession.metadata?.prepareBeforeSave()) {
+      toast.error(t('sharedModules.saveFailed'), { description: typeSession.metadata?.error ?? undefined })
+      return
+    }
+    typeSession.saving = true
   }
   saving.value = true
   try {
-    const saved = await transport.patchDocument(props.module, props.collection, props.identity, document.value.revision, {
+    const saved = await transport.patchDocument(props.module, props.collection, props.identity, typeSession?.original?.revision ?? document.value.revision, typeSession?.changes() ?? {
       source: source.value,
       ...(typeof document.value.data.sourceVersion === 'number' ? { sourceVersion: document.value.data.sourceVersion } : {}),
     })
     document.value = saved
+    if (typeSession) {
+      typeSession.load(saved)
+      documents.value = documents.value.map(item => item.id === saved.id ? saved : item)
+      const tabs = EndgeIDE.tabs
+      const previousTab = tabs.sharedModuleDocumentTabId(props.module, props.collection, props.identity)
+      if (tabs.openTabs.value.some(tab => tab.id === previousTab)) {
+        const active = tabs.activeTabId.value === previousTab
+        if (props.identity !== saved.identity) {
+          tabs.closeTab(previousTab)
+        }
+        tabs.openSharedModuleDocument({ identity: props.module, name: moduleName.value }, props.collection, saved, active)
+      }
+    }
     toast.success(t('sharedModules.saved'))
     // Изменение сразу живое: подписанное рабочее пространство перечитывает домен.
     void loadSharedModuleState(transport, props.module).catch(() => undefined)
@@ -103,11 +155,26 @@ async function save(): Promise<void> {
   }
   catch (cause) {
     conflict.value = (cause as { status?: number }).status === 409
+    if (typeSession) {
+      typeSession.conflict = conflict.value
+    }
     toast.error(t('sharedModules.saveFailed'), { description: cause instanceof Error ? cause.message : String(cause) })
   }
   finally {
+    if (typeSession) {
+      typeSession.saving = false
+    }
     saving.value = false
   }
+}
+
+if (typeSession) {
+  typeSession.save = save
+  onScopeDispose(() => {
+    if (typeSession.save === save) {
+      typeSession.save = undefined
+    }
+  })
 }
 
 function openModule(): void {
@@ -116,7 +183,15 @@ function openModule(): void {
 </script>
 
 <template>
-  <SourceDocumentEditorShell :identity="`${module}:${identity}`" :display-name="document?.displayName">
+  <TypeEditor
+    v-if="typeSession && document"
+    :module-type="{ module, name: moduleName, identity, documents, session: typeSession, readonly: !canEdit }"
+    @reload="retry++"
+  />
+  <div v-else-if="typeSession && !error" class="grid size-full place-items-center" role="status">
+    <Loader2 class="size-4 animate-spin" />
+  </div>
+  <SourceDocumentEditorShell v-else :identity="`${module}:${identity}`" :display-name="document?.displayName">
     <template #left>
       <nav class="flex min-w-0 items-center gap-1 text-sm" :aria-label="t('sharedModules.breadcrumbs')">
         <Button size="sm" variant="ghost" class="h-7 min-w-0 px-1.5" :data-tooltip="module" @click="openModule">

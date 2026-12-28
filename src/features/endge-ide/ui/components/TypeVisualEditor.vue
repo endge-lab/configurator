@@ -10,6 +10,7 @@ import {
 import VisualSchemaEditor from '@/features/endge-ide/ui/components/VisualSchemaEditor.vue'
 
 const props = defineProps<{
+  readonly?: boolean
   modelValue: string
   identity: string
   types: VisualSchemaTypeOption[]
@@ -30,6 +31,7 @@ const parsed = computed(() => parseTypeVisualSource(props.modelValue))
 <template>
   <VisualSchemaEditor
     :document="parsed.document"
+    :readonly="readonly"
     :diagnostics="parsed.diagnostics"
     :valid="parsed.valid"
     allow-field-descriptions

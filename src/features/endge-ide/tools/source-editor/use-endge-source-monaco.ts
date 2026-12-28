@@ -44,6 +44,8 @@ export interface UseEndgeSourceMonacoOptions {
   onChange: (value: string) => void
   owner?: string
   ownerIdentity?: () => string | undefined
+  typeSymbols?: () => SourceLanguageContext['typeSymbols']
+  openType?: (identity: string) => void
   languageContext?: (source: string) => Partial<Omit<SourceLanguageContext, 'source' | 'position'>>
   refreshTriggers?: readonly SourceEditorRefreshTrigger[]
   formatLanguage?: SourceFormatLanguage
@@ -80,6 +82,10 @@ export function useEndgeSourceMonaco(options: UseEndgeSourceMonacoOptions) {
   let extensionDisposables: Monaco.IDisposable[] = []
 
   const typeCatalog = () => {
+    const scoped = options.typeSymbols?.()
+    if (scoped) {
+      return scoped
+    }
     const compiled = Endge.program.getTypeCatalog()
     const compiledIdentities = new Set(compiled.map(type => type.identity))
     const domainFallback = Endge.domain.getTypes()
@@ -102,6 +108,9 @@ export function useEndgeSourceMonaco(options: UseEndgeSourceMonacoOptions) {
       })
     return [...compiled, ...domainFallback]
   }
+
+  const findType = (identity: string) => typeCatalog().find(item => item.identity === identity
+    || ('qualifiedIdentity' in item && item.qualifiedIdentity === identity))
 
   const languageContext = (
     source: string,
@@ -327,7 +336,7 @@ export function useEndgeSourceMonaco(options: UseEndgeSourceMonacoOptions) {
           return null
         }
         const type = reference.target === 'type'
-          ? typeCatalog().find(item => item.identity === reference.identity)
+          ? findType(reference.identity)
           : null
         if (reference.target === 'type' && !type) {
           return null
@@ -417,9 +426,13 @@ export function useEndgeSourceMonaco(options: UseEndgeSourceMonacoOptions) {
       return false
     }
     if (reference.target === 'type') {
-      const type = typeCatalog().find(item => item.identity === reference.identity)
+      const type = findType(reference.identity)
       if (!type || type.category !== 'user') {
         return false
+      }
+      if (options.openType) {
+        options.openType(reference.identity)
+        return true
       }
     }
     EndgeIDE.tabs.openSourceReference(reference)

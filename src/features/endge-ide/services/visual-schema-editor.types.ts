@@ -1,5 +1,6 @@
 export interface VisualSchemaTypeOption {
   identity: string
+  qualifiedIdentity?: string
   label: string
   category: 'primitive' | 'reference' | 'user'
   source?: string

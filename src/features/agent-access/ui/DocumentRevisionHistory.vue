@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AgentAttributedRevision } from '@/features/agent-access/domain/types/agent-access.type'
+import type { AgentAttributedRevision, AgentAttributedRevisionPage } from '@/features/agent-access/domain/types/agent-access.type'
 
 import { Bot, RefreshCw, TriangleAlert } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
@@ -11,7 +11,8 @@ import { AgentAccessError } from '@/features/agent-access/adapters/AgentAccessHt
 import { DOCUMENT_REVISIONS_PAGE_SIZE } from '@/features/agent-access/AgentAccess_Module'
 
 const props = defineProps<{
-  workspaceIdentity: string
+  workspaceIdentity?: string
+  loadPage?: (offset: number, limit: number) => Promise<AgentAttributedRevisionPage>
   collection: string
   identity: string
 }>()
@@ -29,9 +30,12 @@ function ownerFilter(): 'all' | 'me' {
   return state.status === 'authenticated' && state.session.platformAdmin ? 'all' : 'me'
 }
 
-function fetchPage(offset: number) {
+async function fetchPage(offset: number) {
+  if (props.loadPage) {
+    return props.loadPage(offset, DOCUMENT_REVISIONS_PAGE_SIZE)
+  }
   return Configurator.agentAccess.loadDocumentRevisions(
-    props.workspaceIdentity,
+    props.workspaceIdentity ?? '',
     props.collection,
     props.identity,
     ownerFilter(),
